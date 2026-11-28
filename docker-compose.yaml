@@ -20,6 +20,20 @@ services:
       - task
     networks:
       - app-network
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: asdf
+      POSTGRES_PASSWORD: asdf
+      POSTGRES_DB: asdf
+    ports:
+      - "9090:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
 
 networks:
   app-network:
