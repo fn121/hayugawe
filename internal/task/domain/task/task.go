@@ -2,6 +2,7 @@ package task
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -25,12 +26,17 @@ func(t *Task) ToggleStatus() {
 }
 
 func (t *Task) Validate() error {
+	var err error
 	if t.ID == "" {
-		return errors.New("empty ID")
+		err = errors.New("empty ID")
 	}
 
 	if t.Title == "" {
-		return errors.New("empty Title")
+		err = errors.New("empty Title")
+	}
+
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrTaskInvalid, err )
 	}
 	
 	return nil
