@@ -22,3 +22,8 @@ tasks:
     desc: test the codes
     cmds:
       - cd internal/task && go test ./... -v -count=1 {{.CLI_ARGS}}
+
+  sqlc:
+    desc: generate model and queries
+    cmds:
+      - cd db/task && sqlc generate
