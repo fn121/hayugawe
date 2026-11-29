@@ -5,6 +5,8 @@ version: "3"
 vars:
   GREETING: Hello, world!
 
+dotenv: [".env.test"]
+
 tasks:
   default:
     desc: Print a greeting message
@@ -16,3 +18,7 @@ tasks:
     cmds:
       - cd internal/task && go tool oapi-codegen --package ports --generate std-http-server,models -o ports/server_interface.gen.go ../../api/task/openapi/openapi.yaml
       - cd internal/task && go tool oapi-codegen --package task --generate client,models -o common/client/task/client.gen.go ../../api/task/openapi/openapi.yaml
+  test:
+    desc: test the codes
+    cmds:
+      - cd internal/task && go test ./... -v -count=1 {{.CLI_ARGS}}
