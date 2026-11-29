@@ -10,9 +10,34 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTaskRepository_AddTask(t *testing.T) {
-	t.Parallel()
+func TestRepository(t *testing.T) {
 	r := adapters.NewMemoryTaskRepository(adapters.TaskList{})
+	t.Run("in memory", func(t *testing.T) {
+		t.Parallel()
+		t.Run("TestTaskRepository_AddTask", func(t *testing.T) {
+			t.Parallel()
+			testTaskRepository_AddTask(t, r)
+		})
+
+		t.Run("testTaskRepository_UpdateTask", func(t *testing.T) {
+			t.Parallel()
+			testTaskRepository_UpdateTask(t, r)
+		})
+
+		t.Run("testTaskRepository_UpdateTask_invalid_task", func(t *testing.T) {
+			t.Parallel()
+			testTaskRepository_UpdateTask_invalid_task(t, r)
+		})
+
+		t.Run("testTaskRepository_UpdateTask_not_exist_return_error", func(t *testing.T) {
+			t.Parallel()
+			testTaskRepository_UpdateTask_not_exist_return_error(t, r)
+		})
+	})
+}
+
+func testTaskRepository_AddTask(t *testing.T, r task.Repository) {
+	t.Helper()
 
 	newTask := newTask()
 	ctx := context.Background()
@@ -22,13 +47,14 @@ func TestTaskRepository_AddTask(t *testing.T) {
 	assertTaskInRepository(t, r, newTask)
 }
 
-func TestTaskRepository_UpdateTask(t *testing.T) {
-	t.Parallel()
+func testTaskRepository_UpdateTask(t *testing.T, r task.Repository) {
+	t.Helper()
 	task := newTask()
 	task.MarkTodo()
-	r := adapters.NewMemoryTaskRepository(adapters.TaskList{adapters.TaskModel(*task)})
 	ctx := context.Background()
 
+	// add task
+	r.AddTask(ctx, *task)
 
 	// update
 	task.MarkDone()
@@ -39,23 +65,21 @@ func TestTaskRepository_UpdateTask(t *testing.T) {
 	assertTaskInRepository(t, r, task)
 }
 
-func TestTaskRepository_UpdateTask_invalid_task(t *testing.T) {
-	t.Parallel()
-	task := newTask()
-	r := adapters.NewMemoryTaskRepository(adapters.TaskList{adapters.TaskModel(*task)})
+func testTaskRepository_UpdateTask_invalid_task(t *testing.T, r task.Repository) {
+	t.Helper()
+	nt := newTask()
 	ctx := context.Background()
 
 	// update
-	task.Title = ""
-	errUpdate := r.UpdateTask(ctx, task.ID, *task)
+	nt.Title = ""
+	errUpdate := r.UpdateTask(ctx, nt.ID, *nt)
 	require.Error(t, errUpdate)
-
+	assert.ErrorIs(t, errUpdate, task.ErrTaskInvalid )
 }
 
-func TestTaskRepository_UpdateTask_not_exist_return_error(t *testing.T) {
-	t.Parallel()
+func testTaskRepository_UpdateTask_not_exist_return_error(t *testing.T, r task.Repository) {
+	t.Helper()
 	newTask := newTask()
-	r := adapters.NewMemoryTaskRepository(adapters.TaskList{})
 	ctx := context.Background()
 
 	errUpdate := r.UpdateTask(ctx, newTask.ID, *newTask)
@@ -67,6 +91,7 @@ func newTask() *task.Task {
 }
 
 
+// helper
 func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task) {
 	require.NotNil(t, task)
 
