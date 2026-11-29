@@ -17,26 +17,26 @@ func TestRepository(t *testing.T) {
 	repositories := newRepositories(t)
 
 	for _, r := range repositories {
-		t.Run("in memory", func(t *testing.T) {
+		t.Run(r.Name, func(t *testing.T) {
 			t.Parallel()
 			t.Run("TestTaskRepository_AddTask", func(t *testing.T) {
 				t.Parallel()
-				testTaskRepository_AddTask(t, r)
+				testTaskRepository_AddTask(t, r.Repo)
 			})
 
 			t.Run("testTaskRepository_UpdateTask", func(t *testing.T) {
 				t.Parallel()
-				testTaskRepository_UpdateTask(t, r)
+				testTaskRepository_UpdateTask(t, r.Repo)
 			})
 
 			t.Run("testTaskRepository_UpdateTask_invalid_task", func(t *testing.T) {
 				t.Parallel()
-				testTaskRepository_UpdateTask_invalid_task(t, r)
+				testTaskRepository_UpdateTask_invalid_task(t, r.Repo)
 			})
 
 			t.Run("testTaskRepository_UpdateTask_not_exist_return_error", func(t *testing.T) {
 				t.Parallel()
-				testTaskRepository_UpdateTask_not_exist_return_error(t, r)
+				testTaskRepository_UpdateTask_not_exist_return_error(t, r.Repo)
 			})
 		})
 	}
@@ -108,15 +108,20 @@ func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task)
 	assert.Equal(t, task, taskFromRepo)
 }
 
-func newRepositories(t *testing.T)[]task.Repository {
+type Repository struct {
+	Name string
+	Repo task.Repository
+}
+
+func newRepositories(t *testing.T)[]Repository {
 	t.Helper()
-	var repositories []task.Repository
+	var repositories []Repository
 
 	taskPostgresRepo, postgresErr := adapters.NewTaskPostgresRepository()
 	require.NoError(t, postgresErr)
 
-	repositories = append(repositories, adapters.NewMemoryTaskRepository(adapters.TaskList{}))
-	repositories = append(repositories, taskPostgresRepo)
+	repositories = append(repositories, Repository{Name: "inmemory", Repo: adapters.NewMemoryTaskRepository(adapters.TaskList{})})
+	repositories = append(repositories, Repository{Name: "postgres", Repo: taskPostgresRepo})
 
 	return repositories
 }
