@@ -37,6 +37,7 @@ jobs:
           goose -dir ./db/migrations postgres "$DATABASE_URL" up
 
   build:
+    needs: migrate
     runs-on: ubuntu-latest
 
     permissions:
