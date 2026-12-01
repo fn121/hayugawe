@@ -1,5 +1,7 @@
 services:
   task:
+    depends_on:
+      - db
     build:
       context: internal/task
       dockerfile: Dockerfile.dev
@@ -8,7 +10,7 @@ services:
     networks:
       - app-network
     environment:
-      - DATABASE_URL=postgres://asdf:asdf@db:9090/asdf?sslmode=disable
+      - DATABASE_URL=postgres://asdf:asdf@db:5432/asdf?sslmode=disable
 
   server:
     build:
@@ -22,15 +24,16 @@ services:
       - task
     networks:
       - app-network
+
   db:
-    image: postgres:17-alpine
+    image: postgres:17-trixie
     restart: unless-stopped
     environment:
       POSTGRES_USER: asdf
       POSTGRES_PASSWORD: asdf
       POSTGRES_DB: asdf
     ports:
-      - "9090:5432"
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
