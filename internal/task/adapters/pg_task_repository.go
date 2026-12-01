@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fn121/hayugawe/internal/task/adapters/pg"
+	"github.com/fn121/hayugawe/internal/task/app/query"
 	"github.com/fn121/hayugawe/internal/task/domain/task"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -87,6 +88,22 @@ func (r *TaskPostgresRepository) FindTask(ctx context.Context) ([]task.Task, err
 
 	tasks := taskListDBtoTaskListDomain(dbTasks)
 	return tasks, nil
+}
+
+func (r *TaskPostgresRepository) GetTaskList(ctx context.Context) ([]query.Task, error){
+	dbTasks, err := r.queries.FindTasks(ctx)
+	if err != nil {
+		return []query.Task{}, nil
+	}
+
+	tasks := taskListDBtoTaskListDomain(dbTasks)
+
+	var queryTasks []query.Task
+
+	for _, dt := range tasks {
+		queryTasks = append(queryTasks, query.Task{ID: dt.ID, Title: dt.Title, IsDone: dt.IsDone })
+	}
+	return queryTasks, nil
 }
 
 func NewTaskPostgresRepository() (repo *TaskPostgresRepository, err error) {
