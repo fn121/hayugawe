@@ -36,3 +36,8 @@ tasks:
     desc: add new file
     cmds:
       - goose postgres "{{.DATABASE_URL}}" up -dir db/migrations
+
+  terraform:apply:
+    desc: apply terraform with env from .env
+    cmds:
+      - set -a && source .env && set +a && cd terraform && terraform apply
