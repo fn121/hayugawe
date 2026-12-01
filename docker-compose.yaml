@@ -7,6 +7,8 @@ services:
       - 8080:8080
     networks:
       - app-network
+    environment:
+      - DATABASE_URL=postgres://asdf:asdf@db:9090/asdf?sslmode=disable
 
   server:
     build:
@@ -31,6 +33,8 @@ services:
       - "9090:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-network
 
 volumes:
   pgdata:
