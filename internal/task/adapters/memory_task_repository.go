@@ -113,6 +113,6 @@ func NewMemoryTaskRepositoryWithSample() *MemoryTaskRepository {
 }
 
 // UpdateByID implements [query.GetTaskListReadModel].
-func (mtr MemoryTaskRepository) GetTaskList() ([]query.Task, error) {
+func (mtr MemoryTaskRepository) GetTaskList(ctx context.Context) ([]query.Task, error) {
 	return mtr.list.ToReadModel(), nil
 }

@@ -6,7 +6,7 @@ import (
 
 // define read model interface
 type GetTaskListReadModel interface {
-	GetTaskList() ([]Task, error)
+	GetTaskList(ctx context.Context) ([]Task, error)
 }
 
 func NewGetTaskListHandler(readModel GetTaskListReadModel) GetTaskListHandler {
@@ -21,5 +21,5 @@ type GetTaskListHandler struct {
 }
 
 func (h GetTaskListHandler) Handle(ctx context.Context, query GetTaskList ) ([]Task, error) {
-	return h.readModel.GetTaskList()
+	return h.readModel.GetTaskList(ctx)
 }
