@@ -5,6 +5,8 @@ version: "3"
 vars:
   GREETING: Hello, world!
 
+dotenv: [".env.test"]
+
 tasks:
   default:
     desc: Print a greeting message
@@ -16,3 +18,26 @@ tasks:
     cmds:
       - cd internal/task && go tool oapi-codegen --package ports --generate std-http-server,models -o ports/server_interface.gen.go ../../api/task/openapi/openapi.yaml
       - cd internal/task && go tool oapi-codegen --package task --generate client,models -o common/client/task/client.gen.go ../../api/task/openapi/openapi.yaml
+  test:
+    desc: test the codes
+    cmds:
+      - cd internal/task && go test ./... -v -count=1 {{.CLI_ARGS}}
+
+  sqlc:
+    desc: generate model and queries
+    cmds:
+      - cd db/task && sqlc generate
+
+  goose:new:
+    desc: add new file
+    cmds:
+      - goose -dir db/migrations create add_tasks_table sql
+  goose:up:
+    desc: add new file
+    cmds:
+      - goose postgres "{{.DATABASE_URL}}" up -dir db/migrations
+
+  terraform:apply:
+    desc: apply terraform with env from .env
+    cmds:
+      - set -a && source .env && set +a && cd terraform && terraform apply

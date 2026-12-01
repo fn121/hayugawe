@@ -1,6 +1,8 @@
 package service
 
 import (
+	"log"
+
 	"github.com/fn121/hayugawe/internal/task/adapters"
 	"github.com/fn121/hayugawe/internal/task/app"
 	"github.com/fn121/hayugawe/internal/task/app/command"
@@ -9,12 +11,18 @@ import (
 )
 
 func NewApplication() app.Application {
-	taskRepo := adapters.NewMemoryTaskRepositoryWithSample()
+	taskRepo, err := adapters.NewTaskPostgresRepository()
+	if err != nil {
+		log.Fatalf("failed to create task repo: %s", err)
+	}
 	return newApplication(taskRepo, taskRepo)
 }
 
 func NewComponentTestApplication() app.Application {
-	taskRepo := adapters.NewMemoryTaskRepositoryWithSample()
+	taskRepo, err := adapters.NewTaskPostgresRepository()
+	if err != nil {
+		log.Fatalf("failed to create new task repository in component test: %s", err)
+	}
 	return newApplication(taskRepo, taskRepo)
 }
 

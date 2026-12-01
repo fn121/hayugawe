@@ -10,30 +10,36 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// we use this form to support multi repository implementations test in one place
 func TestRepository(t *testing.T) {
-	r := adapters.NewMemoryTaskRepository(adapters.TaskList{})
-	t.Run("in memory", func(t *testing.T) {
-		t.Parallel()
-		t.Run("TestTaskRepository_AddTask", func(t *testing.T) {
-			t.Parallel()
-			testTaskRepository_AddTask(t, r)
-		})
+	t.Parallel()
+	
+	repositories := newRepositories(t)
 
-		t.Run("testTaskRepository_UpdateTask", func(t *testing.T) {
+	for _, r := range repositories {
+		t.Run(r.Name, func(t *testing.T) {
 			t.Parallel()
-			testTaskRepository_UpdateTask(t, r)
-		})
+			t.Run("TestTaskRepository_AddTask", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_AddTask(t, r.Repo)
+			})
 
-		t.Run("testTaskRepository_UpdateTask_invalid_task", func(t *testing.T) {
-			t.Parallel()
-			testTaskRepository_UpdateTask_invalid_task(t, r)
-		})
+			t.Run("testTaskRepository_UpdateTask", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_UpdateTask(t, r.Repo)
+			})
 
-		t.Run("testTaskRepository_UpdateTask_not_exist_return_error", func(t *testing.T) {
-			t.Parallel()
-			testTaskRepository_UpdateTask_not_exist_return_error(t, r)
+			t.Run("testTaskRepository_UpdateTask_invalid_task", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_UpdateTask_invalid_task(t, r.Repo)
+			})
+
+			t.Run("testTaskRepository_UpdateTask_not_exist_return_error", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_UpdateTask_not_exist_return_error(t, r.Repo)
+			})
 		})
-	})
+	}
 }
 
 func testTaskRepository_AddTask(t *testing.T, r task.Repository) {
@@ -100,4 +106,22 @@ func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task)
 	require.NoError(t, err)
 
 	assert.Equal(t, task, taskFromRepo)
+}
+
+type Repository struct {
+	Name string
+	Repo task.Repository
+}
+
+func newRepositories(t *testing.T)[]Repository {
+	t.Helper()
+	var repositories []Repository
+
+	taskPostgresRepo, postgresErr := adapters.NewTaskPostgresRepository()
+	require.NoError(t, postgresErr)
+
+	repositories = append(repositories, Repository{Name: "inmemory", Repo: adapters.NewMemoryTaskRepository(adapters.TaskList{})})
+	repositories = append(repositories, Repository{Name: "postgres", Repo: taskPostgresRepo})
+
+	return repositories
 }

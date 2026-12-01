@@ -4,6 +4,12 @@ terraform {
       source = "hashicorp/google"
       version = "6.8.0"
     }
+
+     neon = {
+      source = "neondatabase/neon"
+      # Terraform installs a beta release only when the version is pinned exactly.
+      version = "0.19.0-beta.4"
+    }
   }
 }
 
