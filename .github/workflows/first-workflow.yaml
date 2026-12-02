@@ -96,3 +96,6 @@ jobs:
           service: ${{ matrix.service_name }}
           region: ${{ env.REGION }}
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ matrix.service_name }}:${{ github.sha }}
+          # @TODO change the uri to be injected in terraform cloudrun instead
+          env_vars: |
+            DATABASE_URL=${{secrets.DATABASE_URL}}
