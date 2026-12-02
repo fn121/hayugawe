@@ -2,6 +2,7 @@ package ports
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/fn121/hayugawe/internal/task/app"
@@ -42,18 +43,23 @@ func (h HttpServer) CreateTask(w http.ResponseWriter, r *http.Request) {
 	var taskData task.PostTask
 		
 	if readBodyErr := json.NewDecoder(r.Body).Decode(&taskData); readBodyErr != nil {
+		log.Print(readBodyErr)
+
 		w.Header().Set("Content-Type", "application/json")
 		// send 400 bad request
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(HttpError{Message: "Bad request"})
+		return
 	}
 
 	taskID, err := h.app.Commands.CreateTask.Handle(r.Context(), command.CreateTask{TaskData: taskData})
 	if err != nil {
+		log.Print(err)
 		w.Header().Set("Content-Type", "application/json")
 		// send 400 bad request
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(HttpError{Message: "Bad request"})
+		return
 	}
 
 
