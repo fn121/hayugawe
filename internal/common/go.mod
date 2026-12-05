@@ -3,7 +3,6 @@ module github.com/fn121/hayugawe/internal/common
 go 1.26.4
 
 require (
-	github.com/fn121/hayugawe/internal/task v0.0.0-20261202030007-b05558acc9cc
 	github.com/oapi-codegen/runtime v1.9.1
 	github.com/stretchr/testify v1.12.1
 )
