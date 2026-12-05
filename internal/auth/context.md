@@ -10,6 +10,18 @@ belum perlu client membuat user.
 
 untuk client dapat access token, cukup get ke /auth/login (tanpa perlu body), dan yang direturn adalah default user
 
+### JWT
+
+```json
+{
+  "sub": "550e8400-e29b-41d4-a716-446655440000", // user_id
+  "role": "user",
+  "iss": "hayugawe-auth",
+  "iat": 1733377680,
+  "exp": 1733464080
+}
+```
+
 ### objects
 
 - user (entity)
