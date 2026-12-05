@@ -12,6 +12,10 @@ untuk client dapat access token, cukup get ke /auth/login (tanpa perlu body), da
 
 ### JWT
 
+signing algorithm: RS256
+
+claims
+
 ```json
 {
   "sub": "550e8400-e29b-41d4-a716-446655440000", // user_id
@@ -77,3 +81,8 @@ entity: user
 Sekarang untuk request ke task server membutuhkan access token
 access token diminta ke /auth/login (body kosong untuk sementara)
 http api shapenya berdasar auth openapi spec
+
+### tasks
+
+- [x] update auth openapi spec
+- [ ] tambah securityschme task openapi spec
