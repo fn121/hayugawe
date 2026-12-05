@@ -9,242 +9,39 @@ info:
   description: |
     Authentication and session management API.
 
-    Authentication:
-      - JWT access tokens expire after 15 minutes.
-      - Opaque refresh tokens expire after 7 days.
-      - Refresh tokens rotate on every successful refresh.
-      - Reuse of a consumed refresh token revokes its associated session.
-      - Protected endpoints derive UserID and SessionID from JWT claims.
-
-    Business rules:
-      - Registration automatically creates an authenticated session.
-      - Login creates a new session.
-      - Logout revokes only the current session.
-      - Logout-all revokes all active sessions belonging to the user.
-      - Users can only revoke their own sessions.
-      - Revoking a session does not immediately invalidate an issued JWT.
-      - Access tokens remain valid until expiration, for a maximum of 15 minutes.
-
 servers:
-  - url: /api/v1
-    description: API base path
+  - url: http://{hostname}/api
+    description: Local development server
+    variables:
+      hostname:
+        default: localhost:8080
 
 tags:
   - name: Authentication
     description: User registration and authentication
-  - name: Sessions
-    description: Session lifecycle management
-  - name: Users
-    description: Authenticated user information
 
 security:
   - BearerAuth: []
 
 paths:
-  /auth/register:
-    post:
-      tags:
-        - Authentication
-      summary: Register a new user
-      description: |
-        Registers a user and automatically creates an authenticated session.
-        Returns access and refresh tokens.
-      operationId: register
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RegisterRequest"
-      responses:
-        "201":
-          description: User successfully registered and authenticated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
   /auth/login:
-    post:
-      tags:
-        - Authentication
-      summary: Authenticate user
-      description: Authenticates credentials and creates a new session.
+    get:
+      summary: Login
       operationId: login
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: Authentication successful
+          description: Successful login
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
+                type: object
+                required:
+                  - access_token
+                properties:
+                  access_token:
+                    type: string
         "400":
           $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /auth/refresh:
-    post:
-      tags:
-        - Authentication
-      summary: Refresh authentication tokens
-      description: |
-        Rotates the refresh token and issues a new access token.
-
-        The previously issued refresh token becomes invalid.
-        Reuse of a consumed refresh token triggers revocation
-        of its associated session.
-
-        Refresh tokens are opaque and expire after 7 days.
-      operationId: refreshTokens
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RefreshRequest"
-      responses:
-        "200":
-          description: Tokens successfully refreshed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /auth/logout:
-    post:
-      tags:
-        - Authentication
-      summary: Logout current session
-      description: |
-        Revokes only the session identified by the authenticated JWT.
-        Already-issued access tokens remain valid until expiration.
-      operationId: logout
-      security:
-        - BearerAuth: []
-      responses:
-        "204":
-          description: Current session successfully revoked
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /auth/logout-all:
-    post:
-      tags:
-        - Authentication
-      summary: Logout all sessions
-      description: |
-        Revokes every active session belonging to the authenticated user.
-        Existing access tokens remain valid until expiration.
-      operationId: logoutAll
-      security:
-        - BearerAuth: []
-      responses:
-        "204":
-          description: All active user sessions successfully revoked
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /users/me:
-    get:
-      tags:
-        - Users
-      summary: Get current authenticated user
-      description: |
-        Returns the user identified by the UserID claim
-        in the authenticated JWT.
-      operationId: getCurrentUser
-      security:
-        - BearerAuth: []
-      responses:
-        "200":
-          description: Current authenticated user
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /sessions:
-    get:
-      tags:
-        - Sessions
-      summary: List user sessions
-      description: |
-        Returns sessions belonging to the authenticated user.
-        UserID is derived from the JWT claims.
-      operationId: listSessions
-      security:
-        - BearerAuth: []
-      responses:
-        "200":
-          description: User sessions
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SessionListResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /sessions/{session_id}:
-    delete:
-      tags:
-        - Sessions
-      summary: Revoke a session
-      description: |
-        Revokes a specific session belonging to the authenticated user.
-        Users cannot revoke sessions belonging to other users.
-        Already-issued JWT access tokens remain valid until expiration.
-      operationId: revokeSession
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: session_id
-          in: path
-          required: true
-          description: UUID of the session to revoke
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "204":
-          description: Session successfully revoked
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
 
 components:
   securitySchemes:
@@ -255,167 +52,7 @@ components:
       description: |
         JWT access token.
 
-        Required claims:
-          - UserID: UUID identifying the authenticated user.
-          - SessionID: UUID identifying the authenticated session.
-
-        Access token lifetime: 15 minutes.
-
   schemas:
-    RegisterRequest:
-      type: object
-      additionalProperties: false
-      required:
-        - email
-        - password
-      properties:
-        email:
-          type: string
-          format: email
-          description: User email address
-        password:
-          type: string
-          minLength: 8
-          description: User password
-
-    LoginRequest:
-      type: object
-      additionalProperties: false
-      required:
-        - email
-        - password
-      properties:
-        email:
-          type: string
-          format: email
-          description: User email address
-        password:
-          type: string
-          minLength: 8
-          description: User password
-
-    RefreshRequest:
-      type: object
-      additionalProperties: false
-      required:
-        - refresh_token
-      properties:
-        refresh_token:
-          type: string
-          minLength: 1
-          description: Opaque refresh token
-
-    AuthResponse:
-      type: object
-      additionalProperties: false
-      required:
-        - access_token
-        - refresh_token
-        - token_type
-        - expires_in
-      properties:
-        access_token:
-          type: string
-          description: JWT access token
-        refresh_token:
-          type: string
-          description: Opaque refresh token
-        token_type:
-          type: string
-          const: Bearer
-        expires_in:
-          type: integer
-          minimum: 1
-          maximum: 900
-          description: Access token lifetime in seconds
-
-    User:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - email
-        - status
-        - created_at
-        - updated_at
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: User identifier
-        email:
-          type: string
-          format: email
-        status:
-          type: string
-          enum:
-            - ACTIVE
-            - DISABLED
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-
-    Session:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - status
-        - user_agent
-        - ip_address
-        - created_at
-        - last_used_at
-        - expires_at
-        - revoked_at
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Session identifier
-        status:
-          type: string
-          enum:
-            - ACTIVE
-            - REVOKED
-        user_agent:
-          type:
-            - string
-            - "null"
-        ip_address:
-          type:
-            - string
-            - "null"
-        created_at:
-          type: string
-          format: date-time
-        last_used_at:
-          type:
-            - string
-            - "null"
-          format: date-time
-        expires_at:
-          type: string
-          format: date-time
-        revoked_at:
-          type:
-            - string
-            - "null"
-          format: date-time
-
-    SessionListResponse:
-      type: object
-      additionalProperties: false
-      required:
-        - sessions
-      properties:
-        sessions:
-          type: array
-          items:
-            $ref: "#/components/schemas/Session"
-
     Problem:
       type: object
       description: RFC 9457 Problem Details response
@@ -448,34 +85,6 @@ components:
   responses:
     BadRequest:
       description: Invalid request
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
-
-    Unauthorized:
-      description: Invalid or missing authentication or invalid refresh token
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
-
-    Forbidden:
-      description: User is disabled or access is forbidden
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
-
-    NotFound:
-      description: Session not found
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
-
-    Conflict:
-      description: Email already registered
       content:
         application/problem+json:
           schema:
