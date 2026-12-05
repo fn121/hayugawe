@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/fn121/hayugawe/internal/task/common/server"
+	"github.com/fn121/hayugawe/internal/common/server"
 	"github.com/fn121/hayugawe/internal/task/ports"
 	"github.com/fn121/hayugawe/internal/task/service"
 )

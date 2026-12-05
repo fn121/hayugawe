@@ -6,9 +6,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/fn121/hayugawe/internal/task/common/client/task"
-	"github.com/fn121/hayugawe/internal/task/common/server"
-	"github.com/fn121/hayugawe/internal/task/common/tests"
+	taskclient "github.com/fn121/hayugawe/internal/common/client/task"
+	"github.com/fn121/hayugawe/internal/common/server"
+	"github.com/fn121/hayugawe/internal/common/tests"
 	"github.com/fn121/hayugawe/internal/task/ports"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,7 +44,7 @@ func TestMarkTaskAsDone(t *testing.T) {
 	client.MarkTaskAsDone(t, taskID)
 	tasks := client.GetTaskList(t)
 
-	var ourTask task.Task
+	var ourTask taskclient.Task
 	for _, task := range tasks {
 		if task.Id == taskID {
 			ourTask = task

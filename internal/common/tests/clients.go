@@ -8,8 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fn121/hayugawe/internal/task/common/client/task"
-	taskclient "github.com/fn121/hayugawe/internal/task/common/client/task"
+	"github.com/fn121/hayugawe/internal/common/client/task"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -36,7 +35,7 @@ var (
 )
 
 type TaskHTTPClient struct {
-	client *taskclient.ClientWithResponses
+	client *task.ClientWithResponses
 }
 
 func NewTaskHTTPClient(t *testing.T) TaskHTTPClient {
@@ -52,7 +51,7 @@ func NewTaskHTTPClient(t *testing.T) TaskHTTPClient {
 
 func (c TaskHTTPClient) CreateTask(t *testing.T, title string) (taskID string) {
 	ctx := context.Background()
-	resp, err := c.client.CreateTaskWithResponse(ctx, taskclient.CreateTaskJSONRequestBody{Title: title})
+	resp, err := c.client.CreateTaskWithResponse(ctx, task.CreateTaskJSONRequestBody{Title: title})
 	require.NoError(t, err)
 
 	contentLocation := resp.HTTPResponse.Header.Get("Content-Location")
@@ -64,7 +63,7 @@ func (c TaskHTTPClient) CreateTask(t *testing.T, title string) (taskID string) {
 	return taskID
 }
 
-func (c TaskHTTPClient) GetTaskList(t *testing.T) []taskclient.Task  {
+func (c TaskHTTPClient) GetTaskList(t *testing.T) []task.Task  {
 	ctx := context.Background()
 	resp, err := c.client.GetTaskListWithResponse(ctx)
 	require.NoError(t, err)
