@@ -10,11 +10,20 @@ import (
 type UserID string
 func (id UserID) String() string {return string(id)}
 
+type Password string
+func (p Password) String() string {return string(p)}
+func (p *Password) Clean() {*p = Password(strings.TrimSpace(p.String()))}
+func (p Password) Validate() error {
+	if strings.TrimSpace(p.String()) == "" {return ErrInvalidPassword}
+	return nil
+}
+
 var (
 	ErrInvalidUserID = errors.New("invalid user id")
 	ErrInvalidEmail = errors.New("invalid email format")
 	ErrInvalidPasswordHash = errors.New("invalid password hash")
 	ErrInvalidUser = errors.New("invalid user")
+	ErrInvalidPassword = errors.New("invalid password")
 
 	ErrUserNotFound = errors.New("user not found")
 	ErrEmailAlreadyExists = errors.New("email already exists")

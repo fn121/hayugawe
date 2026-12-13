@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/fn121/hayugawe/internal/auth/application/ports"
 	"github.com/fn121/hayugawe/internal/auth/domain/auth"
@@ -43,6 +44,12 @@ func (h *RegisterHandler) Handle(
     cmd RegisterCommand,
 ) (*RegisterResult, error) {
 	// dapat data user input (email, password, confirm_password)
+	cmd.Password = strings.TrimSpace(cmd.Password)
+	cmd.ConfirmPassword = strings.TrimSpace(cmd.ConfirmPassword)
+
+	if cmd.Password == "" || cmd.ConfirmPassword == "" {
+		return nil, auth.ErrInvalidPassword
+	}
 
 	// check is password match
 	if cmd.Password != cmd.ConfirmPassword {
