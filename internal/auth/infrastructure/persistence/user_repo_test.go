@@ -11,63 +11,52 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestInMemoryUserRepository_SaveAndFind(t *testing.T) {
+func TestInMemoryUserRepository(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
+	repo := NewInMemoryUserRepository()
 
 	t.Run("successfully save and find user by ID and Email", func(t *testing.T) {
-		repo := NewInMemoryUserRepository()
-		user, err := authDomain.NewUser("user-123", "budi@example.com", "hashed_secret")
+		t.Parallel()
+
+		user, err := authDomain.NewUser("user-save-1", "budi.save@example.com", "hashed_secret")
 		require.NoError(t, err)
 
-		// Save user
 		err = repo.Save(ctx, user)
 		require.NoError(t, err)
 
-		// FindByID
-		foundByID, err := repo.FindByID(ctx, authDomain.UserID("user-123"))
-		require.NoError(t, err)
-		assert.Equal(t, user.ID(), foundByID.ID())
-		assert.Equal(t, user.Email(), foundByID.Email())
-		assert.Equal(t, user.PasswordHash(), foundByID.PasswordHash())
-
-		// FindByEmail
-		foundByEmail, err := repo.FindByEmail(ctx, authDomain.Email("budi@example.com"))
-		require.NoError(t, err)
-		assert.Equal(t, user.ID(), foundByEmail.ID())
-		assert.Equal(t, user.Email(), foundByEmail.Email())
+		assertUserInRepo(t, repo, user)
 	})
 
 	t.Run("update existing user with same ID (upsert)", func(t *testing.T) {
-		repo := NewInMemoryUserRepository()
-		user1, err := authDomain.NewUser("user-123", "budi@example.com", "old_hash")
+		t.Parallel()
+
+		user1, err := authDomain.NewUser("user-upsert-1", "budi.lama@example.com", "old_hash")
 		require.NoError(t, err)
 		require.NoError(t, repo.Save(ctx, user1))
 
-		// Buat struct baru dengan ID sama tapi password/email diperbarui
-		updatedUser, err := authDomain.NewUser("user-123", "budi.baru@example.com", "new_hash")
+		// Update email dan password dengan ID yang sama
+		updatedUser, err := authDomain.NewUser("user-upsert-1", "budi.baru@example.com", "new_hash")
 		require.NoError(t, err)
+		require.NoError(t, repo.Save(ctx, updatedUser))
 
-		err = repo.Save(ctx, updatedUser)
-		require.NoError(t, err)
+		// Pastikan data terbaru tersimpan dengan benar
+		assertUserInRepo(t, repo, updatedUser)
 
-		// Verifikasi data ter-update
-		found, err := repo.FindByID(ctx, authDomain.UserID("user-123"))
-		require.NoError(t, err)
-		assert.Equal(t, authDomain.Email("budi.baru@example.com"), found.Email())
-		assert.Equal(t, "new_hash", found.PasswordHash())
-
-		// Email lama seharusnya sudah tidak ditemukan
-		_, err = repo.FindByEmail(ctx, authDomain.Email("budi@example.com"))
+		// Email lama seharusnya sudah terhapus dari index
+		_, err = repo.FindByEmail(ctx, authDomain.Email("budi.lama@example.com"))
 		assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
 	})
 
 	t.Run("return ErrEmailAlreadyExists when saving different user with duplicate email", func(t *testing.T) {
-		repo := NewInMemoryUserRepository()
-		user1, err := authDomain.NewUser("user-1", "sama@example.com", "hash1")
+		t.Parallel()
+
+		user1, err := authDomain.NewUser("user-dup-1", "sama@example.com", "hash1")
 		require.NoError(t, err)
 		require.NoError(t, repo.Save(ctx, user1))
 
-		user2, err := authDomain.NewUser("user-2", "sama@example.com", "hash2")
+		user2, err := authDomain.NewUser("user-dup-2", "sama@example.com", "hash2")
 		require.NoError(t, err)
 
 		err = repo.Save(ctx, user2)
@@ -75,14 +64,14 @@ func TestInMemoryUserRepository_SaveAndFind(t *testing.T) {
 	})
 
 	t.Run("return ErrInvalidUser when saving nil user", func(t *testing.T) {
-		repo := NewInMemoryUserRepository()
+		t.Parallel()
 
 		err := repo.Save(ctx, nil)
 		assert.ErrorIs(t, err, authDomain.ErrInvalidUser)
 	})
 
 	t.Run("return ErrUserNotFound when user does not exist", func(t *testing.T) {
-		repo := NewInMemoryUserRepository()
+		t.Parallel()
 
 		_, err := repo.FindByID(ctx, authDomain.UserID("tidak-ada"))
 		assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
@@ -90,55 +79,70 @@ func TestInMemoryUserRepository_SaveAndFind(t *testing.T) {
 		_, err = repo.FindByEmail(ctx, authDomain.Email("kosong@example.com"))
 		assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
 	})
+
+	t.Run("context canceled", func(t *testing.T) {
+		t.Parallel()
+
+		user, err := authDomain.NewUser("user-ctx-1", "test.ctx@example.com", "hash")
+		require.NoError(t, err)
+
+		canceledCtx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		assert.ErrorIs(t, repo.Save(canceledCtx, user), context.Canceled)
+
+		_, err = repo.FindByID(canceledCtx, authDomain.UserID("user-ctx-1"))
+		assert.ErrorIs(t, err, context.Canceled)
+
+		_, err = repo.FindByEmail(canceledCtx, authDomain.Email("test.ctx@example.com"))
+		assert.ErrorIs(t, err, context.Canceled)
+	})
+
+	t.Run("concurrency", func(t *testing.T) {
+		t.Parallel()
+
+		const workers = 50
+		var wg sync.WaitGroup
+		wg.Add(workers * 2)
+
+		for i := 0; i < workers; i++ {
+			go func(idx int) {
+				defer wg.Done()
+				id := fmt.Sprintf("conc-user-%d", idx)
+				email := fmt.Sprintf("conc.user%d@example.com", idx)
+				u, err := authDomain.NewUser(id, email, "secret")
+				if assert.NoError(t, err) {
+					assert.NoError(t, repo.Save(ctx, u))
+				}
+			}(i)
+
+			go func(idx int) {
+				defer wg.Done()
+				id := authDomain.UserID(fmt.Sprintf("conc-user-%d", idx))
+				_, err := repo.FindByID(ctx, id)
+				if err != nil {
+					assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
+				}
+			}(i)
+		}
+
+		wg.Wait()
+	})
 }
 
-
-func TestInMemoryUserRepository_ContextCanceled(t *testing.T) {
-	repo := NewInMemoryUserRepository()
-	user, err := authDomain.NewUser("user-1", "test@example.com", "hash")
-	require.NoError(t, err)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel() // Batalkan context sebelum operasi dijalankan
-
-	assert.ErrorIs(t, repo.Save(ctx, user), context.Canceled)
-
-	_, err = repo.FindByID(ctx, authDomain.UserID("user-1"))
-	assert.ErrorIs(t, err, context.Canceled)
-
-	_, err = repo.FindByEmail(ctx, authDomain.Email("test@example.com"))
-	assert.ErrorIs(t, err, context.Canceled)
-}
-
-func TestInMemoryUserRepository_Concurrency(t *testing.T) {
+func assertUserInRepo(t *testing.T, repo *InMemoryUserRepository, expected *authDomain.User) {
+	t.Helper()
 	ctx := context.Background()
-	repo := NewInMemoryUserRepository()
 
-	const workers = 50
-	var wg sync.WaitGroup
-	wg.Add(workers * 2)
+	foundByID, err := repo.FindByID(ctx, expected.ID())
+	require.NoError(t, err)
+	assert.Equal(t, expected.ID(), foundByID.ID())
+	assert.Equal(t, expected.Email(), foundByID.Email())
+	assert.Equal(t, expected.PasswordHash(), foundByID.PasswordHash())
 
-	// Simulasi read dan write secara bersamaan
-	for i := 0; i < workers; i++ {
-		go func(idx int) {
-			defer wg.Done()
-			id := fmt.Sprintf("user-%d", idx)
-			email := fmt.Sprintf("user%d@example.com", idx)
-			u, err := authDomain.NewUser(id, email, "secret")
-			if assert.NoError(t, err) {
-				assert.NoError(t, repo.Save(ctx, u))
-			}
-		}(i)
-
-		go func(idx int) {
-			defer wg.Done()
-			id := authDomain.UserID(fmt.Sprintf("user-%d", idx))
-			_, err := repo.FindByID(ctx, id)
-			if err != nil {
-				assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
-			}
-		}(i)
-	}
-
-	wg.Wait()
+	foundByEmail, err := repo.FindByEmail(ctx, expected.Email())
+	require.NoError(t, err)
+	assert.Equal(t, expected.ID(), foundByEmail.ID())
+	assert.Equal(t, expected.Email(), foundByEmail.Email())
+	assert.Equal(t, expected.PasswordHash(), foundByEmail.PasswordHash())
 }
