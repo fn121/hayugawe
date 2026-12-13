@@ -9,6 +9,7 @@ type Application struct {
 
 type Commands struct {
 	Login commands.LoginHandler
+	Register commands.RegisterHandler
 }
 
 type Queries struct {}
