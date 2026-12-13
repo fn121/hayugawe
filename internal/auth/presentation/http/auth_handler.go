@@ -5,22 +5,21 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/fn121/hayugawe/internal/auth/application"
 	"github.com/fn121/hayugawe/internal/auth/application/commands"
 	"github.com/fn121/hayugawe/internal/auth/domain/auth"
 	"github.com/google/uuid"
 )
 
 type AuthServer struct {
-	registerHandler *commands.RegisterHandler
+	app *application.Application
 }
 
-func NewAuthServer(registerHandler *commands.RegisterHandler) *AuthServer {
-	if registerHandler == nil {
+func NewAuthServer(app *application.Application) *AuthServer {
+	if app == nil {
 		panic("nil register handler")
 	}
-	return &AuthServer{
-		registerHandler: registerHandler,
-	}
+	return &AuthServer{ app: app}
 }
 
 // Memastikan AuthServer mengimplementasikan ServerInterface pada waktu kompilasi
@@ -44,7 +43,7 @@ func (s *AuthServer) Register(w http.ResponseWriter, r *http.Request) {
 		ConfirmPassword: req.ConfirmPassword,
 	}
 
-	res, err := s.registerHandler.Handle(r.Context(), cmd)
+	res, err := s.app.Commands.Register.Handle(r.Context(), cmd)
 	if err != nil {
 		s.handleRegisterError(w, r, err)
 		return
