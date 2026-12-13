@@ -23,9 +23,13 @@ tasks:
   test:
     desc: test the codes
     cmds:
-      - docker compose up --build db -d
-      - cd internal/task go test ./... -v -count=1 {{.CLI_ARGS}}
-      - docker compose down
+      - docker compose up --build --wait db -d # run only db
+      - defer: docker compose down
+      - task: goose:up
+      - |
+        go test -v -count=1 {{.CLI_ARGS}} \
+          ./internal/task/... \
+          ./internal/auth/...
 
   sqlc:
     desc: generate model and queries

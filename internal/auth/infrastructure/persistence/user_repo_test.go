@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	authDomain "github.com/fn121/hayugawe/internal/auth/domain/auth"
+	"github.com/fn121/hayugawe/internal/common/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,11 +19,20 @@ type repoAdapter struct {
 
 func createRepositories(t *testing.T) []repoAdapter {
 	t.Helper()
+	db, err := db.NewPGXConnectionPool()
+	require.NoError(t, err)
+
+	pgRepo, err := NewPostgresUserRepository(db)
+	require.NoError(t, err)
 
 	return []repoAdapter{
 		{
 			name: "InMemory",
 			repo: NewInMemoryUserRepository(),
+		},
+		{
+			name: "Postgres",
+			repo: pgRepo,
 		},
 		// Adapter lain (misal: PostgreSQL) bisa ditambahkan di sini nanti
 	}

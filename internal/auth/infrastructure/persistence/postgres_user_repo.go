@@ -9,20 +9,29 @@ import (
 	db "github.com/fn121/hayugawe/internal/auth/infrastructure/persistence/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 	// Sesuaikan import path dengan module kamu
 )
 
-type UserRepository struct {
+type PostgresUserRepository struct {
 	q *db.Queries
 }
 
-func NewUserRepository(dbtx db.DBTX) *UserRepository {
-	return &UserRepository{
+func NewUserRepository(dbtx db.DBTX) *PostgresUserRepository {
+	return &PostgresUserRepository{
 		q: db.New(dbtx),
 	}
 }
 
-func (r *UserRepository) FindByID(ctx context.Context, userID auth.UserID) (*auth.User, error) {
+
+func NewPostgresUserRepository(pgxPool *pgxpool.Pool) (repo *PostgresUserRepository, err error) {
+	return &PostgresUserRepository{
+		q: db.New(pgxPool),
+	}, nil
+}
+
+
+func (r *PostgresUserRepository) FindByID(ctx context.Context, userID auth.UserID) (*auth.User, error) {
 	row, err := r.q.GetUserByID(ctx, userID.String())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -34,7 +43,7 @@ func (r *UserRepository) FindByID(ctx context.Context, userID auth.UserID) (*aut
 	return toDomainUser(row)
 }
 
-func (r *UserRepository) FindByEmail(ctx context.Context, email auth.Email) (*auth.User, error) {
+func (r *PostgresUserRepository) FindByEmail(ctx context.Context, email auth.Email) (*auth.User, error) {
 	row, err := r.q.GetUserByEmail(ctx, email.String())
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -46,7 +55,11 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email auth.Email) (*au
 	return toDomainUser(row)
 }
 
-func (r *UserRepository) Save(ctx context.Context, user *auth.User) error {
+func (r *PostgresUserRepository) Save(ctx context.Context, user *auth.User) error {
+	if user == nil {
+		return auth.ErrInvalidUser
+	}
+
 	err := r.q.SaveUser(ctx, db.SaveUserParams{
 		ID:           user.ID().String(),
 		Email:        user.Email().String(),
