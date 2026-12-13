@@ -2,15 +2,9 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"sync"
 
 	authDomain "github.com/fn121/hayugawe/internal/auth/domain/auth"
-)
-
-var (
-	ErrUserNotFound       = errors.New("user not found")
-	ErrEmailAlreadyExists = errors.New("email already exists")
 )
 
 type InMemoryUserRepository struct {
@@ -34,7 +28,7 @@ func (r *InMemoryUserRepository) FindByID(ctx context.Context, userID authDomain
 
 	user, exists := r.users[userID]
 	if !exists {
-		return nil, ErrUserNotFound
+		return nil, authDomain.ErrUserNotFound
 	}
 
 	// Return copy agar mutasi di luar repo tidak mengubah data di dalam map
@@ -57,7 +51,7 @@ func (r *InMemoryUserRepository) FindByEmail(ctx context.Context, email authDoma
 		}
 	}
 
-	return nil, ErrUserNotFound
+	return nil, authDomain.ErrUserNotFound
 }
 
 func (r *InMemoryUserRepository) Save(ctx context.Context, user *authDomain.User) error {
@@ -75,7 +69,7 @@ func (r *InMemoryUserRepository) Save(ctx context.Context, user *authDomain.User
 	// Cek duplikasi email untuk userID yang berbeda
 	for id, existingUser := range r.users {
 		if existingUser.Email() == user.Email() && id != user.ID() {
-			return ErrEmailAlreadyExists
+			return authDomain.ErrEmailAlreadyExists
 		}
 	}
 

@@ -58,7 +58,7 @@ func TestInMemoryUserRepository_SaveAndFind(t *testing.T) {
 
 		// Email lama seharusnya sudah tidak ditemukan
 		_, err = repo.FindByEmail(ctx, authDomain.Email("budi@example.com"))
-		assert.ErrorIs(t, err, ErrUserNotFound)
+		assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
 	})
 
 	t.Run("return ErrEmailAlreadyExists when saving different user with duplicate email", func(t *testing.T) {
@@ -71,7 +71,7 @@ func TestInMemoryUserRepository_SaveAndFind(t *testing.T) {
 		require.NoError(t, err)
 
 		err = repo.Save(ctx, user2)
-		assert.ErrorIs(t, err, ErrEmailAlreadyExists)
+		assert.ErrorIs(t, err, authDomain.ErrEmailAlreadyExists)
 	})
 
 	t.Run("return ErrInvalidUser when saving nil user", func(t *testing.T) {
@@ -85,10 +85,10 @@ func TestInMemoryUserRepository_SaveAndFind(t *testing.T) {
 		repo := NewInMemoryUserRepository()
 
 		_, err := repo.FindByID(ctx, authDomain.UserID("tidak-ada"))
-		assert.ErrorIs(t, err, ErrUserNotFound)
+		assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
 
 		_, err = repo.FindByEmail(ctx, authDomain.Email("kosong@example.com"))
-		assert.ErrorIs(t, err, ErrUserNotFound)
+		assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
 	})
 }
 
@@ -135,7 +135,7 @@ func TestInMemoryUserRepository_Concurrency(t *testing.T) {
 			id := authDomain.UserID(fmt.Sprintf("user-%d", idx))
 			_, err := repo.FindByID(ctx, id)
 			if err != nil {
-				assert.ErrorIs(t, err, ErrUserNotFound)
+				assert.ErrorIs(t, err, authDomain.ErrUserNotFound)
 			}
 		}(i)
 	}
