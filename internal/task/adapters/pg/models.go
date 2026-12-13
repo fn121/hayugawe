@@ -13,3 +13,11 @@ type Task struct {
 	Title  string
 	IsDone pgtype.Bool
 }
+
+type User struct {
+	ID           string
+	Email        string
+	PasswordHash string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
