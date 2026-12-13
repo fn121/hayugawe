@@ -6,6 +6,7 @@ import (
 )
 
 type Email string
+func (email Email) String() string {return string(email)}
 
 func (e Email) Validate() error {
 	emailStr := strings.TrimSpace(string(e))

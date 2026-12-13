@@ -8,12 +8,17 @@ import (
 )
 
 type UserID string
+func (id UserID) String() string {return string(id)}
 
 var (
 	ErrInvalidUserID = errors.New("invalid user id")
 	ErrInvalidEmail = errors.New("invalid email format")
 	ErrInvalidPasswordHash = errors.New("invalid password hash")
 	ErrInvalidUser = errors.New("invalid user")
+
+	ErrUserNotFound = errors.New("user not found")
+	ErrEmailAlreadyExists = errors.New("email already exists")
+
 )
 
 type User struct {
@@ -47,13 +52,16 @@ func (u *User) Clean() {
 
 func NewUser(id string, email string, passwordHash string) (*User, error) {
 	now := time.Now()
-	
+	return BuildUser(id, email, passwordHash, now, now)
+}
+
+func BuildUser(id string, email string, passwordHash string, createdAt, updatedAt time.Time) (*User, error) {
 	u := User{
 		id: UserID(id),
 		email: Email(email),
 		passwordHash: passwordHash,
-		createdAt: now,
-		updatedAt: now,
+		createdAt: createdAt,
+		updatedAt: updatedAt,
 	}
 
 	u.Clean()
