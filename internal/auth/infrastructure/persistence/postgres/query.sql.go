@@ -7,8 +7,7 @@ package postgres
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
+	"time"
 )
 
 const createUser = `-- name: CreateUser :one
@@ -28,8 +27,8 @@ type CreateUserParams struct {
 	ID           string
 	Email        string
 	PasswordHash string
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -97,6 +96,41 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 	return i, err
 }
 
+const saveUser = `-- name: SaveUser :exec
+INSERT INTO users (
+    id,
+    email,
+    password_hash,
+    created_at,
+    updated_at
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    password_hash = EXCLUDED.password_hash,
+    updated_at = EXCLUDED.updated_at
+`
+
+type SaveUserParams struct {
+	ID           string
+	Email        string
+	PasswordHash string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+func (q *Queries) SaveUser(ctx context.Context, arg SaveUserParams) error {
+	_, err := q.db.Exec(ctx, saveUser,
+		arg.ID,
+		arg.Email,
+		arg.PasswordHash,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
@@ -111,7 +145,7 @@ type UpdateUserParams struct {
 	ID           string
 	Email        string
 	PasswordHash string
-	UpdatedAt    pgtype.Timestamptz
+	UpdatedAt    time.Time
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
