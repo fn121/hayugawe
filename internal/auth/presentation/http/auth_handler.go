@@ -11,21 +11,21 @@ import (
 	"github.com/google/uuid"
 )
 
-type AuthServer struct {
+type HttpServer struct {
 	app *application.Application
 }
 
-func NewAuthServer(app *application.Application) *AuthServer {
+func NewHttpServer(app *application.Application) *HttpServer {
 	if app == nil {
 		panic("nil register handler")
 	}
-	return &AuthServer{ app: app}
+	return &HttpServer{ app: app}
 }
 
-// Memastikan AuthServer mengimplementasikan ServerInterface pada waktu kompilasi
-var _ ServerInterface = (*AuthServer)(nil)
+// Memastikan HttpServer mengimplementasikan ServerInterface pada waktu kompilasi
+var _ ServerInterface = (*HttpServer)(nil)
 
-func (s *AuthServer) Register(w http.ResponseWriter, r *http.Request) {
+func (s *HttpServer) Register(w http.ResponseWriter, r *http.Request) {
 	var req RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeProblem(w, r, Problem{
@@ -66,14 +66,14 @@ func (s *AuthServer) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 // Implementasi method lain dari ServerInterface
-func (s *AuthServer) Login(w http.ResponseWriter, r *http.Request) {
+func (s *HttpServer) Login(w http.ResponseWriter, r *http.Request) {
 	// TODO: implementasi login
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
 // --- Error Mapping & Response Helpers ---
 
-func (s *AuthServer) handleRegisterError(w http.ResponseWriter, r *http.Request, err error) {
+func (s *HttpServer) handleRegisterError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, commands.ErrPasswordMismatch):
 		writeProblem(w, r, Problem{
