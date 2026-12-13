@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Problem RFC 9457 Problem Details response
@@ -32,8 +33,35 @@ type Problem struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// RegisterRequest defines model for RegisterRequest.
+type RegisterRequest struct {
+	// ConfirmPassword Example: Rahasia123!
+	ConfirmPassword string `json:"confirm_password"`
+
+	// Email Example: budi@example.com
+	Email openapi_types.Email `json:"email"`
+
+	// Password Example: Rahasia123!
+	Password string `json:"password"`
+}
+
+// RegisterResponse defines model for RegisterResponse.
+type RegisterResponse struct {
+	// UserId Example: 019b16a4-7c8e-7000-8000-123456789abc
+	UserId openapi_types.UUID `json:"user_id"`
+}
+
 // BadRequest RFC 9457 Problem Details response
 type BadRequest = Problem
+
+// Conflict RFC 9457 Problem Details response
+type Conflict = Problem
+
+// InternalServerError RFC 9457 Problem Details response
+type InternalServerError = Problem
+
+// RegisterJSONRequestBody defines body for Register for application/json ContentType.
+type RegisterJSONRequestBody = RegisterRequest
 
 // Getter for additional properties for Problem. Returns the specified
 // element and whether it was found
@@ -158,6 +186,9 @@ type ServerInterface interface {
 	// Login Login
 	// (GET /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
+	// Register Register a new user
+	// (POST /auth/register)
+	Register(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -174,6 +205,20 @@ func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Login(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Register operation middleware
+func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Register(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -303,6 +348,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/register", wrapper.Register)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/login", wrapper.Login)
 
 	return m
