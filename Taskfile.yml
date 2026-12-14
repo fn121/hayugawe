@@ -16,10 +16,10 @@ tasks:
   openapi:
     desc: generate open api server and clients
     cmds:
-      - cd internal/task && go tool oapi-codegen --package ports --generate std-http-server,models -o ports/server_interface.gen.go ../../api/task/openapi/openapi.yaml
-      - cd internal/task && go tool oapi-codegen --package task --generate client,models -o ../common/client/task/client.gen.go ../../api/task/openapi/openapi.yaml
-      - cd internal/auth && go tool oapi-codegen --package http --generate std-http-server,models,spec -o presentation/http/server_interface.gen.go ../../api/auth/openapi/openapi.yaml
-      - cd internal/auth && go tool oapi-codegen --package auth --generate client,models -o ../common/client/auth/client.gen.go ../../api/auth/openapi/openapi.yaml
+      - go tool oapi-codegen --package ports --generate std-http-server,models -o internal/task/ports/server_interface.gen.go api/task/openapi/openapi.yaml
+      - go tool oapi-codegen --package task --generate client,models -o internal/common/client/task/client.gen.go api/task/openapi/openapi.yaml
+      - go tool oapi-codegen --package http --generate std-http-server,models,spec -o internal/auth/presentation/http/server_interface.gen.go api/auth/openapi/openapi.yaml
+      - go tool oapi-codegen --package auth --generate client,models -o internal/common/client/auth/client.gen.go api/auth/openapi/openapi.yaml
   test:
     desc: test the codes
     cmds:
