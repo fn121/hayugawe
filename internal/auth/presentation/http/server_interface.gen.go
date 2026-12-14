@@ -45,6 +45,20 @@ type RegisterRequest struct {
 	Password string `json:"password"`
 }
 
+// UserLoginRequest defines model for UserLoginRequest.
+type UserLoginRequest struct {
+	// Email Example: budi@example.com
+	Email openapi_types.Email `json:"email"`
+
+	// Password Example: Rahasia123!
+	Password string `json:"password"`
+}
+
+// UserLoginResponse defines model for UserLoginResponse.
+type UserLoginResponse struct {
+	AccessToken string `json:"access_token"`
+}
+
 // UserRegisterResponse defines model for UserRegisterResponse.
 type UserRegisterResponse struct {
 	// UserId Example: 019b16a4-7c8e-7000-8000-123456789abc
@@ -59,6 +73,9 @@ type Conflict = Problem
 
 // InternalServerError RFC 9457 Problem Details response
 type InternalServerError = Problem
+
+// LoginJSONRequestBody defines body for Login for application/json ContentType.
+type LoginJSONRequestBody = UserLoginRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest

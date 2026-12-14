@@ -58,18 +58,19 @@ paths:
       summary: Login
       operationId: login
       security: [] # Biasanya login juga tidak butuh BearerAuth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserLoginRequest"
       responses:
         "200":
           description: Successful login
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - access_token
-                properties:
-                  access_token:
-                    type: string
+                $ref: "#/components/schemas/UserLoginResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
 
@@ -83,6 +84,29 @@ components:
         JWT access token.
 
   schemas:
+    UserLoginResponse:
+      type: object
+      required:
+        - access_token
+      properties:
+        access_token:
+          type: string
+    UserLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: budi@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: Rahasia123!
+
     RegisterRequest:
       type: object
       required:

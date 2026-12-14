@@ -67,8 +67,31 @@ func (s *HttpServer) Register(w http.ResponseWriter, r *http.Request) {
 
 // Implementasi method lain dari ServerInterface
 func (s *HttpServer) Login(w http.ResponseWriter, r *http.Request) {
-	// TODO: implementasi login
-	w.WriteHeader(http.StatusNotImplemented)
+	var req LoginJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeProblem(w, r, Problem{
+			Type:   "https://hayugawe.com",
+			Title:  "Bad Request",
+			Status: http.StatusBadRequest,
+			Detail: "Invalid JSON payload",
+		})
+		return
+	}
+
+	// do login
+	cmd := commands.LoginCommand{
+		Email: auth.Email(req.Email),
+		Password: auth.Password(req.Password),
+	}
+	result, errLogin := s.app.Commands.Login.Handle(r.Context(), cmd)
+	if errLogin != nil {
+		s.handleLoginError(w, r, errLogin)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, UserLoginResponse{
+		AccessToken: result.AccessToken,
+	})
 }
 
 // --- Error Mapping & Response Helpers ---
@@ -97,6 +120,26 @@ func (s *HttpServer) handleRegisterError(w http.ResponseWriter, r *http.Request,
 			Title:  "Email Already Registered",
 			Status: http.StatusConflict,
 			Detail: "A user with this email address already exists",
+		})
+
+	default:
+		writeProblem(w, r, Problem{
+			Type:   "https://hayugawe.com",
+			Title:  "Internal Server Error",
+			Status: http.StatusInternalServerError,
+			Detail: "An unexpected error occurred while processing registration",
+		})
+	}
+}
+
+func (s *HttpServer) handleLoginError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, commands.ErrWrongEmailOrPassword):
+		writeProblem(w, r, Problem{
+			Type:   "https://hayugawe.com",
+			Title:  "wrong email or password",
+			Status: http.StatusBadRequest,
+			Detail: "Password and confirm password do not match",
 		})
 
 	default:

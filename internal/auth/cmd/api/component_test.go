@@ -8,12 +8,34 @@ import (
 
 	apphttp "github.com/fn121/hayugawe/internal/auth/presentation/http"
 	"github.com/fn121/hayugawe/internal/auth/service"
+	"github.com/fn121/hayugawe/internal/common/client/auth"
 	"github.com/fn121/hayugawe/internal/common/server"
 	"github.com/fn121/hayugawe/internal/common/tests"
+	"github.com/google/uuid"
+	"github.com/oapi-codegen/runtime/types"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestRegisterThenLoginThenAccessPrivate(t *testing.T) {
+	t.Parallel()
 	// register
+	authClient := tests.NewAuthHTTPClient(t)
+
+	userData := auth.RegisterRequest{
+		Email: types.Email(uuid.NewString()+"@example.com"),
+		Password: "secret123",	
+		ConfirmPassword: "secret123",	
+	}
+
+	authClient.Register(t, userData)
+
+	accessToken := authClient.Login(t, auth.UserLoginRequest{
+		Email: userData.Email,
+		Password: userData.Password,
+	})
+
+	assert.Equal(t, accessToken, userData.Email)
+
 	// login
 	// access private
 }

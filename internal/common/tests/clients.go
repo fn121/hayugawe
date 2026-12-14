@@ -13,15 +13,32 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// server config > auth > serverurl, hostport
+type ServerConfigList struct {
+	auth serverConfig
+	task serverConfig
+}
+
+func NewServerConfigList() ServerConfigList {
+	return ServerConfigList{
+		auth: *newServerConfig("AUTH_SERVICE_HTTP_ADDR"),
+		task: *newServerConfig("TASK_SERVICE_HTTP_ADDR"),
+	}
+}
+
+var (
+	serverConfigList = NewServerConfigList()
+)
+
 type serverConfig struct {
 	ServerUrl string
 	hostport string
 }
 
-func NewServerConfig() *serverConfig {
-	taskServiceHttpAddr := os.Getenv("TASK_SERVICE_HTTP_ADDR")
+func newServerConfig(env string) *serverConfig {
+	taskServiceHttpAddr := os.Getenv(env)
 	if taskServiceHttpAddr == "" {
-		panic("require env TASK_SERVICE_HTTP_ADDR")
+		panic("require env "+env)
 	}
 
 	return &serverConfig{
@@ -30,10 +47,6 @@ func NewServerConfig() *serverConfig {
 	}
 }
 
-var (
-	config = NewServerConfig()
-)
-
 type TaskHTTPClient struct {
 	client *task.ClientWithResponses
 }
@@ -41,7 +54,7 @@ type TaskHTTPClient struct {
 func NewTaskHTTPClient(t *testing.T) TaskHTTPClient {
 	// @todo @fix Add token if needed with add optional args
 	// see https://github.com/ThreeDotsLabs/wild-workouts-go-ddd-example/blob/8ecfcdf05b1462c4757bd2dcac9086c78e9f7791/internal/common/tests/clients.go#L39
-	client, err := task.NewClientWithResponses(config.ServerUrl)
+	client, err := task.NewClientWithResponses(serverConfigList.task.ServerUrl)
 	require.NoError(t, err)
 
 	return TaskHTTPClient{
