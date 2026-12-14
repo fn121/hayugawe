@@ -74,6 +74,24 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
+  /profile:
+    get:
+      summary: Get current authenticated user profile
+      operationId: getProfile
+      tags:
+        - Authentication
+      responses:
+        "200":
+          description: User profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfileResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -84,6 +102,31 @@ components:
         JWT access token.
 
   schemas:
+    UserProfileResponse:
+      type: object
+      required:
+        - id
+        - email
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-14T06:45:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-12-14T06:45:00Z"
+
     UserLoginResponse:
       type: object
       required:
@@ -171,6 +214,18 @@ components:
   responses:
     BadRequest:
       description: Invalid request (e.g., invalid email format, password mismatch, weak password)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Unauthorized.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: NotFound.
       content:
         application/problem+json:
           schema:
