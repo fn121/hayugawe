@@ -50,3 +50,12 @@ tasks:
     desc: apply terraform with env from .env
     cmds:
       - set -a && source .env && set +a && cd terraform && terraform apply
+
+  compose:up:dev:
+    desc: run docker compose in dev mode
+    cmds:
+      - docker compose up --build
+  compose:up:prod:
+    desc: run docker compose in prod mode
+    cmds:
+      - docker compose -f docker-compose.prod.yaml up --build

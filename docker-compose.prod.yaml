@@ -1,0 +1,52 @@
+services:
+  task:
+    depends_on:
+      - db
+    build:
+      context: .
+      dockerfile: internal/task/Dockerfile.prod
+    ports:
+      - 8080:8080
+    networks:
+      - app-network
+    environment:
+      - DATABASE_URL=postgres://asdf:asdf@db:5432/asdf?sslmode=disable
+
+  server:
+    build:
+      context: web
+      dockerfile: Dockerfile.prod
+    ports:
+      - 3000:3000
+    environment:
+      - API_URL=http://task:8080
+    depends_on:
+      - task
+    networks:
+      - app-network
+
+  db:
+    image: postgres:17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: asdf
+      POSTGRES_PASSWORD: asdf
+      POSTGRES_DB: asdf
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asdf -d asdf"]
+      interval: 1s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+
+networks:
+  app-network:
+    driver: bridge
