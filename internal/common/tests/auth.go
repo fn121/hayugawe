@@ -47,7 +47,7 @@ func (c AuthHTTPClient) GetProfile(t *testing.T, accessToken string) auth.UserPr
 
 	resp, err := c.client.GetProfileWithResponse(ctx, func(ctx context.Context, req *http.Request) error {
 		if accessToken != "" {
-			req.Header.Set("Authorization", "Bearer" + accessToken)
+			req.Header.Set("Authorization", "Bearer " + accessToken)
 		}
 		return nil
 	})
