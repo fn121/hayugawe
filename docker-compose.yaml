@@ -3,8 +3,8 @@ services:
     depends_on:
       - db
     build:
-      context: internal/task
-      dockerfile: Dockerfile.dev
+      context: .
+      dockerfile: internal/task/Dockerfile.dev
     ports:
       - 8080:8080
     networks:
