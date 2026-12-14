@@ -230,7 +230,7 @@ func (a Problem) MarshalJSON() ([]byte, error) {
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// Login Login
-	// (GET /auth/login)
+	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
 	// Register Register a new user
 	// (POST /auth/register)
@@ -412,7 +412,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/register", wrapper.Register)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/login", wrapper.Login)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile", wrapper.GetProfile)
 
 	return m
@@ -438,13 +438,13 @@ var swaggerSpec = []string{
 	"bhNXC+OO7X2kbSrQPtYQzettdMLx8WI8Y9HgiM9hcBSG4WCOP+PJi2g6O5ofswU/jM5WII2lXV+xuQAv",
 	"tbB359iK62EVmAb9ssSLc08X7utNY/Hdhwu63YbffbggPpWJS+XhX9g1XXN3l95p2LiZWlv4+UDIpdrt",
 	"KmgZe4qfQwiTOEMZg/9zJtkKcpCWvDw98XYywaFGWDJn8GXBeApkMsRMKnVW2zTxaMTc1lDpVas5OosE",
-	"J0XBARXTgN6ANt6d8TAchnhaFSBZIWhMXwzHTnfBbOogG+FkM8qwNuDnClxWIt0uhpOExtRVDuqpAWNf",
-	"qeTugenr66aunWJcdZMAhye30HqTTMLwKezX+d4z/52XLkeWZUY8UlVAI+9En+61s6PW66mdsjT+eBXQ",
-	"ZmjZAGzZymDed/OIXqGsJ6p5K7hbqUwPWc39fSK+tgeUR9E1/qZ07VSovondgCZmTVvWfmX9J/ZQ5Piw",
-	"yPqZWQV0+hgbfa+9h1KlCZ4wIuELwQp5KHEK34b3Xu+3YOtOTZ/4om0PBPuIqz0mGqwWcINP0RaVnozx",
-	"YWw7z0UnFB0WWj9yHQtr3N+CJf4NZAnboAyJo6Dx+EEquqx2u9XHqwppdklg3G4XlveKs4wkcAOZKlwX",
-	"8Wc7bSIeje5TZSw2k2qEBT+gN0wLfCI5PptN37mWrMywMWaoG7fieTgPkZSrdRj3ffT4q6Q3TY51Yw3W",
-	"7ay7Xl1V/wYAAP//",
+	"J0XBARXTgN6ANt6d8TAchnhaFSBZIWhMXwzHTnfBbOogG+FkM8qwNjimla+HyLcL4iShMXWlg3puwNhX",
+	"Krl7YPz6urFrpxpX3SzA6ckttB4lkzB8Cvt1wvcMgOelS5JlmREPVRXQyDvRp3vt7Kj1fGrnLI0/XgW0",
+	"mVo2AFu2Mpj43USiVyjrmWoeC/vJai7wE/G1PaE8iq7xN6Vrp0T1jewGNDFr2rL2M+s/sYcix4dF1u/M",
+	"KqDTx9joe+49lCpN8IQRCV8IlshDiVP4Poy+rKAnY96CrVs1feKLtj0R7COu9phosFrADb5FW1R6MsaH",
+	"se28F51QdFho/cp1LKxxfwuW+EeQJWyDMiSOgsbjB6nostptVx+vKqTZJYFxu11Y3ivOMpLADWSqcG3E",
+	"n+30iXg0uk+VsdhNqhFW/IDeMC3wjeT4bDZ961qyMsPOmKFu3Irn4TxEUq7WYdz30eOvkt50OdaNNVj3",
+	"s+56dVX9GwAA//8=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
