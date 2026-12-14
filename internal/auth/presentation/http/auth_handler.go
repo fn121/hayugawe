@@ -60,7 +60,7 @@ func (s *HttpServer) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, RegisterResponse{
+	writeJSON(w, http.StatusCreated, UserRegisterResponse{
 		UserId: parsedUUID,
 	})
 }

@@ -27,7 +27,16 @@ func NewConfig() *Config {
 	}
 }
 
-func NewApplication() *application.Application{
+func NewApplication() *application.Application {
+	return newApplication()
+}
+
+// should mock external dependencies
+func NewComponentTestApplication() *application.Application {
+	return newApplication()
+}
+
+func newApplication() *application.Application{
 	cfg := NewConfig()
 	tokenGenerator := jwt.NewGenerator(cfg.JWTSecret)
 	hasher := hasher.NewPasswordHasher()

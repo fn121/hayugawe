@@ -45,8 +45,8 @@ type RegisterRequest struct {
 	Password string `json:"password"`
 }
 
-// RegisterResponse defines model for RegisterResponse.
-type RegisterResponse struct {
+// UserRegisterResponse defines model for UserRegisterResponse.
+type UserRegisterResponse struct {
 	// UserId Example: 019b16a4-7c8e-7000-8000-123456789abc
 	UserId openapi_types.UUID `json:"user_id"`
 }

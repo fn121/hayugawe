@@ -43,7 +43,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RegisterResponse"
+                $ref: "#/components/schemas/UserRegisterResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "409":
@@ -105,7 +105,7 @@ components:
           minLength: 8
           example: Rahasia123!
 
-    RegisterResponse:
+    UserRegisterResponse:
       type: object
       required:
         - user_id
