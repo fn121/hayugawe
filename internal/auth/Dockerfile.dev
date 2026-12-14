@@ -1,0 +1,15 @@
+FROM golang:1.26.4-trixie
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+
+RUN go mod download
+
+COPY . .
+
+EXPOSE 8080
+
+ENV JWT_SECRET=
+
+CMD [ "go", "run", "cmd/auth/main.go" ]
