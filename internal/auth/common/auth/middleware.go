@@ -71,7 +71,7 @@ func (am *AuthMiddleware) Handle(next http.Handler) http.Handler {
 // NewAuthFunc digunakan sebagai authenticator untuk oapi-codegen / kin-openapi validator middleware.
 func (am *AuthMiddleware) NewAuthFunc() openapi3filter.AuthenticationFunc {
 	return func(ctx context.Context, input *openapi3filter.AuthenticationInput) error {
-		if input.SecuritySchemeName != "bearerAuth" {
+		if input.SecuritySchemeName != "BearerAuth" {
 			return fmt.Errorf("%w: %s", ErrUnsupportedScheme, input.SecuritySchemeName)
 		}
 
@@ -88,9 +88,9 @@ func (am *AuthMiddleware) NewAuthFunc() openapi3filter.AuthenticationFunc {
 }
 
 func GetUserFromCtx(ctx context.Context) (AuthUser, error) {
-	user, ok := ctx.Value(userKey).(AuthUser)
-	if !ok {
+	user, ok := ctx.Value(userKey).(*AuthUser)
+	if !ok || user == nil {
 		return AuthUser{}, ErrUserNotInContext
 	}
-	return user, nil
+	return *user, nil
 }
