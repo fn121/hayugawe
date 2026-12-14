@@ -1,6 +1,9 @@
 package application
 
-import "github.com/fn121/hayugawe/internal/auth/application/commands"
+import (
+	"github.com/fn121/hayugawe/internal/auth/application/commands"
+	"github.com/fn121/hayugawe/internal/auth/application/queries"
+)
 
 type Application struct {
 	Commands Commands
@@ -12,4 +15,6 @@ type Commands struct {
 	Register commands.RegisterHandler
 }
 
-type Queries struct {}
+type Queries struct {
+	Profile queries.ProfileQueryHandler
+}

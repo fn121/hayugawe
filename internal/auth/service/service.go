@@ -6,6 +6,7 @@ import (
 
 	"github.com/fn121/hayugawe/internal/auth/application"
 	"github.com/fn121/hayugawe/internal/auth/application/commands"
+	"github.com/fn121/hayugawe/internal/auth/application/queries"
 	"github.com/fn121/hayugawe/internal/auth/infrastructure/persistence"
 	"github.com/fn121/hayugawe/internal/auth/infrastructure/security/hasher"
 	"github.com/fn121/hayugawe/internal/auth/infrastructure/security/jwt"
@@ -54,6 +55,9 @@ func newApplication() *application.Application{
 		Commands: application.Commands{
 			Login: *commands.NewLoginHandler(repo, tokenGenerator, hasher),
 			Register: *commands.NewRegisterHandler(repo, hasher),
+		},
+		Queries: application.Queries{
+			Profile: *queries.NewProfileQueryHandler(repo),
 		},
 	}
 }
