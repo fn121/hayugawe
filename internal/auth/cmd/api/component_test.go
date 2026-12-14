@@ -8,7 +8,7 @@ import (
 
 	apphttp "github.com/fn121/hayugawe/internal/auth/presentation/http"
 	"github.com/fn121/hayugawe/internal/auth/service"
-	"github.com/fn121/hayugawe/internal/common/client/auth"
+	authclient "github.com/fn121/hayugawe/internal/common/client/auth"
 	"github.com/fn121/hayugawe/internal/common/server"
 	"github.com/fn121/hayugawe/internal/common/tests"
 	"github.com/google/uuid"
@@ -21,7 +21,7 @@ func TestRegisterThenLoginThenAccessPrivate(t *testing.T) {
 	// register
 	authClient := tests.NewAuthHTTPClient(t)
 
-	userData := auth.RegisterRequest{
+	userData := authclient.RegisterRequest{
 		Email: types.Email(uuid.NewString()+"@example.com"),
 		Password: "secret123",	
 		ConfirmPassword: "secret123",	
@@ -29,7 +29,7 @@ func TestRegisterThenLoginThenAccessPrivate(t *testing.T) {
 
 	authClient.Register(t, userData)
 
-	accessToken := authClient.Login(t, auth.UserLoginRequest{
+	accessToken := authClient.Login(t, authclient.UserLoginRequest{
 		Email: userData.Email,
 		Password: userData.Password,
 	})
