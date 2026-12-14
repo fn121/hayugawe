@@ -1,10 +1,14 @@
+# syntax=docker/dockerfile:1
+
 FROM golang:1.26.4-trixie
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
 
-RUN go mod download
+# Simpan cache download Go di mesin host biar gak narik dari internet lagi
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 
 COPY . .
 
