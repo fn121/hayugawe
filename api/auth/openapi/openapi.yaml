@@ -74,7 +74,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /profile:
+  /auth/profile:
     get:
       summary: Get current authenticated user profile
       operationId: getProfile

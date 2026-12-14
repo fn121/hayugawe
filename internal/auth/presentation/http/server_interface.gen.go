@@ -232,12 +232,12 @@ type ServerInterface interface {
 	// Login Login
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
+	// GetProfile Get current authenticated user profile
+	// (GET /auth/profile)
+	GetProfile(w http.ResponseWriter, r *http.Request)
 	// Register Register a new user
 	// (POST /auth/register)
 	Register(w http.ResponseWriter, r *http.Request)
-	// GetProfile Get current authenticated user profile
-	// (GET /profile)
-	GetProfile(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -263,11 +263,11 @@ func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
-// Register operation middleware
-func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Request) {
+// GetProfile operation middleware
+func (siw *ServerInterfaceWrapper) GetProfile(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.Register(w, r)
+		siw.Handler.GetProfile(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -277,11 +277,11 @@ func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
-// GetProfile operation middleware
-func (siw *ServerInterfaceWrapper) GetProfile(w http.ResponseWriter, r *http.Request) {
+// Register operation middleware
+func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetProfile(w, r)
+		siw.Handler.Register(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -413,7 +413,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/register", wrapper.Register)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile", wrapper.GetProfile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/profile", wrapper.GetProfile)
 
 	return m
 }
@@ -423,28 +423,28 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"1Fdtb9s2EP4rHLcPGybbsis7jj6t7dYuRTEEeUGBdUFAU2eLrURqJJUmC/TfhyMlW7LlOB2aAPtiWCTv",
-	"7XmOd8d7ylVeKAnSGhrfUw2mUNKA+3jFkjP4uwRj8YsraUG6v6woMsGZFUqOCq0WGeQ/fzJK4p7hKeQM",
-	"//2gYUlj+v1oY2Lkd83o1EvRqqoCmoDhWhSojsb0RN6wTCREe9PkRxiuhgER9TLkTGRkqXTObEAKZswX",
-	"pROSC5Mzy9OAfAH2eb3+E60C+lrJZSb4s0ZxBkaVmgPhtfEmDu8/yzSw5I5oWAljQYP39ERa0JJl56Bv",
-	"QP+mtdLP6fSlhNsCuIWEGOcBAedCFdA/lH2jSpk8pzuNzSE6cClZaVOlxT+QPC8mG7tDivu1EOps5NCJ",
-	"JBEowrJTrQrQVuAlsrqEndR485ocR9MjUkuTX8EykRnSXD4a0KKl454m7oD/19b0e5kzOcBMYosMCNwW",
-	"GZMOBxpQe1cAjamxWsgVIiiksUxy2NVzeXZCRALSiuWdkCtiUyCmAC6WghPFeak1oGBA/b2jMS21GGhY",
-	"QrOxY81YZkvT4/PFxSnxm4SrpCUrpIUVuGyzwmY9fp6nSluSdqM2ZZ4zfdfng194TLR12hAn8fgwq4Bi",
-	"mRIac/IjraW992sIgoa/FgVXa1Vq8Qm4RW/P6lrQqrndNMBSInR+3RQ3XINblheIFT1jKTOCjScvvmtH",
-	"sD4c0FzI9yBXNqXxvActV5m6OhdlIn6pP4dc5W3F/niPnidxbwvpxnhLfAedPowvDej3aiXkXpD/1ygc",
-	"CLkuLzsxM87BmGurPoMrmg9b7ZzeZ/FUq6XIYL9NroFZSK6Z7SI0CSezwXgyGEcX4SyOpnEY/tmGKmEW",
-	"BlbkvUWnh7zSgP5q8sQWbdNpCPMoDAcwOV4MonESDdjReDaIotlsOo2iMAzDTtkoRdKntyySbx30FjnO",
-	"bhNXC+OO7X2kbSrQPtYQzettdMLx8WI8Y9HgiM9hcBSG4WCOP+PJi2g6O5ofswU/jM5WII2lXV+xuQAv",
-	"tbB359iK62EVmAb9ssSLc08X7utNY/Hdhwu63YbffbggPpWJS+XhX9g1XXN3l95p2LiZWlv4+UDIpdrt",
-	"KmgZe4qfQwiTOEMZg/9zJtkKcpCWvDw98XYywaFGWDJn8GXBeApkMsRMKnVW2zTxaMTc1lDpVas5OosE",
-	"J0XBARXTgN6ANt6d8TAchnhaFSBZIWhMXwzHTnfBbOogG+FkM8qwNjimla+HyLcL4iShMXWlg3puwNhX",
-	"Krl7YPz6urFrpxpX3SzA6ckttB4lkzB8Cvt1wvcMgOelS5JlmREPVRXQyDvRp3vt7Kj1fGrnLI0/XgW0",
-	"mVo2AFu2Mpj43USiVyjrmWoeC/vJai7wE/G1PaE8iq7xN6Vrp0T1jewGNDFr2rL2M+s/sYcix4dF1u/M",
-	"KqDTx9joe+49lCpN8IQRCV8IlshDiVP4Poy+rKAnY96CrVs1feKLtj0R7COu9phosFrADb5FW1R6MsaH",
-	"se28F51QdFho/cp1LKxxfwuW+EeQJWyDMiSOgsbjB6nostptVx+vKqTZJYFxu11Y3ivOMpLADWSqcG3E",
-	"n+30iXg0uk+VsdhNqhFW/IDeMC3wjeT4bDZ961qyMsPOmKFu3Irn4TxEUq7WYdz30eOvkt50OdaNNVj3",
-	"s+56dVX9GwAA//8=",
+	"1Fdfb9s2EP8qHLeHDZNt2ZUdR09ru7VLUQxB/qDAuiCgqbPFViI1kkrjBfruw5GSLdlykg5NgL0YFsm7",
+	"393vjnfHO8pVXigJ0hoa31ENplDSgPt4xZIz+LsEY/GLK2lBur+sKDLBmRVKjgqtFhnkP38ySuKe4Snk",
+	"DP/9oGFJY/r9aAsx8rtmdOqlaFVVAU3AcC0KVEdjeiJvWCYSoj00+RGGq2FARL0MORMZWSqdMxuQghnz",
+	"RemE5MLkzPI0IF+Afd6s/0SrgL5WcpkJ/qxenIFRpeZAeA3e+OHtZ5kGlqyJhpUwFjR4S0+kBS1Zdg76",
+	"BvRvWiv9nEZfSrgtgFtIiHEWEHAmVAH9Q9k3qpTJc5rTYA7RgEvJSpsqLf6B5Hk52eIOKe7XQqizkUMj",
+	"kkSgCMtOtSpAW4GXyOoS9lLjzWtyHE2PSC1NfgXLRGZIc/loQIuWjjuauAP+X1vT72XO5AAziS0yIHBb",
+	"ZEw6HmhA7boAGlNjtZArZFBIY5nksK/n8uyEiASkFcu1kCtiUyCmAC6WghPFeak1oGBA/b2jMS21GGhY",
+	"QrOxh2Yss6Xpsfni4pT4TcJV0pIV0sIKXLZZYbMeO89TpS1Ju16bMs+ZXvfZ4Bce422dNsRJPN7NKqBY",
+	"poTGnPxIa2lv/YaCoIlfKwRXG1Vq8Qm4RWvP6lrQqrndNMBSInR+3RQ3XINblhfIFT1jKTOCjScvvmt7",
+	"sDkc0FzI9yBXNqXxvIctV5m6OhdlIn6pP4dc5W3F/niPnicxb4fpBrwlvsdOH8eXBvR7tRLyIMn/axYe",
+	"cLkuL3s+M87BmGurPoMrmvejdk4fQjzVaikyOIzJNTALyTWzXYYm4WQ2GE8G4+ginMXRNA7DP9tUJczC",
+	"wIq8t+j0BK80oL86eGInbNNpCPMoDAcwOV4MonESDdjReDaIotlsOo2iMAzDTtkoRdKntyySb+30TnAc",
+	"buNXi+MO9qGgbSvQoaghm9e77ITj48V4xqLBEZ/D4CgMw8Ecf8aTF9F0djQ/Zgv+MDs7jjRI+7ZicwFe",
+	"amHX59iK62EVmAb9ssSLc0cX7utNg/juwwXdbcPvPlwQn8rEpfLwL+yarrm7S+80bM1MrS38fCDkUu13",
+	"FUTGnuLnEMIkzlDG4P+cSbaCHKQlL09PPE4mONQMS+YAXxaMp0AmQ8ykUmc1polHI+a2hkqvWs3RIRKc",
+	"FAUHVEwDegPaeHPGw3AY4mlVgGSFoDF9MRw73QWzqaNshJPNKMPa4CKtfD3EeDsnThIaU1c6qI8NGPtK",
+	"Jet7xq+vG7v2qnHVzQKcntxC61EyCcOnwK8TvmcAPC9dkizLjHiqqoBG3og+3RtjR63nUztnafzxKqDN",
+	"1LIl2LKVwcTvJhK9QlkfqcLXVEReQU+o3oKtyy59YtJ2q3vf3GxAk9piosFqATf4rtiwma09k+OHmezM",
+	"/k4oelho82Jx5G/ofguW+IHWEralGhJStix+VDyax9vhy9MU1Ce6P7sT46Ouz/ibZsJeyziUCu3At569",
+	"/+k2ocjxwyKbd38V0OljMPqe3/dd3cZ5woiELy6B7k2crqpuz/p4VaFuh2zcbpfE94qzjCRwA5kqXC/x",
+	"ZzvNIh6N7lJlLLaUaoRlP6A3TAt8KLnwN5u+fy1ZmWF7zFA3bsXzcB5iCK82btz1BdPHT29bHev6Gmya",
+	"Wne9uqr+DQAA//8=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
