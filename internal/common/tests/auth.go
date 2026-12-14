@@ -41,3 +41,20 @@ func (c AuthHTTPClient) Login(t *testing.T, body auth.LoginJSONRequestBody) (acc
 
 	return resp.JSON200.AccessToken
 }
+
+func (c AuthHTTPClient) GetProfile(t *testing.T, accessToken string) auth.UserProfileResponse  {
+	ctx := context.Background()
+
+	resp, err := c.client.GetProfileWithResponse(ctx, func(ctx context.Context, req *http.Request) error {
+		if accessToken != "" {
+			req.Header.Set("Authorization", "Bearer" + accessToken)
+		}
+		return nil
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode())
+	require.NotNil(t, resp.JSON200)
+
+	return *resp.JSON200
+}

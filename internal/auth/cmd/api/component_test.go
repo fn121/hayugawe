@@ -14,9 +14,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/oapi-codegen/runtime/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func TestRegisterThenLoginThenAccessPrivate(t *testing.T) {
+func TestRegisterThenLoginThenAccessProfile(t *testing.T) {
 	t.Parallel()
 	// register
 	authClient := tests.NewAuthHTTPClient(t)
@@ -33,11 +34,11 @@ func TestRegisterThenLoginThenAccessPrivate(t *testing.T) {
 		Email: userData.Email,
 		Password: userData.Password,
 	})
+	require.NotEqual(t, "", accessToken)
 
-	assert.Equal(t, accessToken, userData.Email)
+	u := authClient.GetProfile(t, accessToken)
 
-	// login
-	// access private
+	assert.Equal(t, userData.Email, u.Email )
 }
 
 

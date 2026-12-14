@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -56,12 +57,12 @@ func (am *AuthMiddleware) Handle(next http.Handler) http.Handler {
 	})
 }
 
-func GetUserFromCtx(ctx context.Context) (AuthUser) {
+func GetUserFromCtx(ctx context.Context) (AuthUser, error) {
 	user, ok := ctx.Value(userKey).(AuthUser)
 
 	if !ok {
-		panic("invalid user type")
+		return AuthUser{}, errors.New("failed to get user form context")
 	}
 
-	return user
+	return user, nil
 }

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -59,6 +60,21 @@ type UserLoginResponse struct {
 	AccessToken string `json:"access_token"`
 }
 
+// UserProfileResponse defines model for UserProfileResponse.
+type UserProfileResponse struct {
+	// CreatedAt Example: 2026-12-14T06:45:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// Email Example: user@example.com
+	Email openapi_types.Email `json:"email"`
+
+	// Id Example: 550e8400-e29b-41d4-a716-446655440000
+	Id openapi_types.UUID `json:"id"`
+
+	// UpdatedAt Example: 2026-12-14T06:45:00Z
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 // UserRegisterResponse defines model for UserRegisterResponse.
 type UserRegisterResponse struct {
 	// UserId Example: 019b16a4-7c8e-7000-8000-123456789abc
@@ -73,6 +89,12 @@ type Conflict = Problem
 
 // InternalServerError RFC 9457 Problem Details response
 type InternalServerError = Problem
+
+// NotFound RFC 9457 Problem Details response
+type NotFound = Problem
+
+// Unauthorized RFC 9457 Problem Details response
+type Unauthorized = Problem
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = UserLoginRequest
@@ -206,6 +228,9 @@ type ServerInterface interface {
 	// Register Register a new user
 	// (POST /auth/register)
 	Register(w http.ResponseWriter, r *http.Request)
+	// GetProfile Get current authenticated user profile
+	// (GET /profile)
+	GetProfile(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -236,6 +261,20 @@ func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Reque
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Register(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProfile operation middleware
+func (siw *ServerInterfaceWrapper) GetProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProfile(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -367,6 +406,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/register", wrapper.Register)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/login", wrapper.Login)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile", wrapper.GetProfile)
 
 	return m
 }

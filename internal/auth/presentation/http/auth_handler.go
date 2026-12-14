@@ -7,8 +7,10 @@ import (
 
 	"github.com/fn121/hayugawe/internal/auth/application"
 	"github.com/fn121/hayugawe/internal/auth/application/commands"
+	authcommon "github.com/fn121/hayugawe/internal/auth/common/auth"
 	"github.com/fn121/hayugawe/internal/auth/domain/auth"
 	"github.com/google/uuid"
+	"github.com/oapi-codegen/runtime/types"
 )
 
 type HttpServer struct {
@@ -94,7 +96,48 @@ func (s *HttpServer) Login(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *HttpServer) GetProfile(w http.ResponseWriter, r *http.Request) {
+	
+	user, errGetUserFromCtx := authcommon.GetUserFromCtx(r.Context())
+	if errGetUserFromCtx != nil {
+		s.handleError(w, r, errGetUserFromCtx)
+	}
+
+	u, errGetProfile := s.app.Queries.Profile.Handle(r.Context(), auth.UserID(user.ID))
+	if errGetProfile != nil {
+		s.handleError(w, r, errGetProfile)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, UserProfileResponse{
+		Id: uuid.MustParse(u.UserID.String()),
+		Email: types.Email(u.Email),
+		CreatedAt: u.CreatedAt,
+		UpdatedAt: u.UpdatedAt,
+	})
+}
+
 // --- Error Mapping & Response Helpers ---
+
+func (s *HttpServer) handleError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, auth.ErrUserNotFound):
+		writeProblem(w, r, Problem{
+			Type:   "https://hayugawe.com",
+			Title:  "user not found",
+			Status: http.StatusNotFound,
+			Detail: "user not found",
+		})
+
+	default:
+		writeProblem(w, r, Problem{
+			Type:   "https://hayugawe.com",
+			Title:  "Internal Server Error",
+			Status: http.StatusInternalServerError,
+			Detail: "An unexpected error occurred while processing registration",
+		})
+	}
+}
 
 func (s *HttpServer) handleRegisterError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
