@@ -15,13 +15,22 @@ export function ProfilePage() {
 }
 
 async function Profile() {
-  const { response } = await getProfile();
+  const { response, data } = await getProfile();
 
   if (response?.status === 401) {
     return <Unauthorized />;
   }
 
-  return <h1>Profile Page</h1>;
+  if (response?.status == undefined || response?.status >= 400) {
+    return <ServerError />;
+  }
+
+  return (
+    <div>
+      <h1>Profile Page</h1>
+      <h2>Welcome {data?.email}</h2>
+    </div>
+  );
 }
 
 function Unauthorized() {
@@ -35,4 +44,8 @@ function Unauthorized() {
       </span>
     </h1>
   );
+}
+
+function ServerError() {
+  return <h1>Internal server error. try again later</h1>;
 }
