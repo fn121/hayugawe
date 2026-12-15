@@ -4,7 +4,9 @@ services:
       - db
     build:
       context: .
-      dockerfile: internal/task/Dockerfile.dev
+      dockerfile: docker/app-dev/Dockerfile.dev
+      args:
+        - SERVICE_NAME=task
     ports:
       - 8080:8080
     networks:
@@ -17,7 +19,9 @@ services:
       - db
     build:
       context: .
-      dockerfile: internal/auth/Dockerfile.dev
+      dockerfile: docker/app-dev/Dockerfile.dev
+      args:
+        - SERVICE_NAME=auth
     env_file:
       - .env.test
     ports:
