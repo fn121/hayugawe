@@ -6,6 +6,12 @@ const config = [
   defineConfig({
     input: "../api/auth/openapi/openapi.yaml",
     output: "./src/client/auth",
+    plugins: [
+      {
+        name: "@hey-api/client-next",
+        runtimeConfigPath: "./src/client/auth.heyapi.ts",
+      },
+    ],
   }),
 ];
 
