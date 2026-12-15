@@ -89,7 +89,7 @@ export async function loginActionWithState(
 
   // 3. Panggil API Backend (menggunakan client yang digenerate)
   try {
-    const { error } = await login({
+    const { error, data } = await login({
       body: {
         email: validated.data.email,
         password: validated.data.password,
@@ -106,6 +106,9 @@ export async function loginActionWithState(
     }
 
     // 4. Berhasil
+    // set token to cookie
+    await saveAccessToken(data.access_token);
+
     return {
       success: true,
       message: "success to login",
@@ -118,4 +121,16 @@ export async function loginActionWithState(
       message: "Network error. Please try again later.",
     };
   }
+}
+
+import { cookies } from "next/headers";
+
+async function saveAccessToken(token: string) {
+  const cookieStore = await cookies();
+  cookieStore.set("access_token", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
 }
