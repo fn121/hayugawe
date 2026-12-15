@@ -2,21 +2,45 @@
 
 import { register } from "@/client/auth";
 import { redirect } from "next/navigation";
+import { RegisterActionState, registerSchema } from "./schemas";
 
-export async function registerAction(formData: FormData) {
-  const rawData = Object.fromEntries(formData.entries());
-  const email = String(rawData.email ?? "");
-  const password = String(rawData.password ?? "");
-  const confirm_password = String(rawData.confirm_password ?? "");
+export async function registerActionWithState(
+  prevState: RegisterActionState,
+  formData: FormData,
+): Promise<RegisterActionState> {
+  const parsed = registerSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+    confirm_password: formData.get("confirm_password"),
+  });
+
+  // handle validation error
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
 
   const { error } = await register({
     body: {
-      email,
-      password,
-      confirm_password,
+      email: parsed.data.email,
+      password: parsed.data.password,
+      confirm_password: parsed.data.confirm_password,
     },
   });
-  if (!error) {
-    redirect("/login");
+
+  // check error
+  if (error?.status || 500 >= 400) {
+    return {
+      success: false,
+      message: error?.title,
+    };
   }
+
+  redirect("/login");
+  return {
+    success: true,
+    message: "Registrasi berhasil!",
+  };
 }
