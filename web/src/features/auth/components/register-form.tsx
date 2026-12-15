@@ -1,8 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { registerActionWithState } from "@/app/auth/register/actions";
-import { RegisterActionState } from "@/app/auth/register/schemas";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,12 +17,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { RegisterActionState } from "../schemas";
+import { registerActionWithState } from "../actions";
 
 const initialState: RegisterActionState = {
   success: false,
 };
 
-export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
+export function RegisterForm({ ...props }: React.ComponentProps<typeof Card>) {
   const [state, formAction, isPending] = useActionState(
     registerActionWithState,
     initialState,
