@@ -1,7 +1,12 @@
 "use server";
 
-import { register } from "@/client/auth"; // Sesuaikan path client @hey-api/sdk kamu
-import { RegisterActionState, registerSchema } from "./schemas";
+import { login, register } from "@/client/auth"; // Sesuaikan path client @hey-api/sdk kamu
+import {
+  LoginActionState,
+  loginSchema,
+  RegisterActionState,
+  registerSchema,
+} from "./schemas";
 
 export async function registerActionWithState(
   prevState: RegisterActionState,
@@ -50,6 +55,60 @@ export async function registerActionWithState(
     return {
       success: true,
       message: "Account created successfully! You can now sign in.",
+    };
+  } catch (error) {
+    console.error(error);
+    // Tangani network error / server down
+    return {
+      success: false,
+      message: "Network error. Please try again later.",
+    };
+  }
+}
+
+export async function loginActionWithState(
+  prevState: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> {
+  // 1. Ambil data dari FormData
+  const rawData = {
+    email: formData.get("email"),
+    password: formData.get("password"),
+  };
+
+  // 2. Validasi menggunakan Zod
+  const validated = loginSchema.safeParse(rawData);
+
+  if (!validated.success) {
+    return {
+      success: false,
+      message: "Please check the errors below.",
+      fieldErrors: validated.error.flatten().fieldErrors,
+    };
+  }
+
+  // 3. Panggil API Backend (menggunakan client yang digenerate)
+  try {
+    const { error } = await login({
+      body: {
+        email: validated.data.email,
+        password: validated.data.password,
+      },
+    });
+
+    // Tangani error dari response API backend
+    if (error) {
+      console.error(error);
+      return {
+        success: false,
+        message: (error as { message?: string }).message || "Failed to login.",
+      };
+    }
+
+    // 4. Berhasil
+    return {
+      success: true,
+      message: "success to login",
     };
   } catch (error) {
     console.error(error);

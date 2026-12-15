@@ -5,6 +5,8 @@ const passwordSchema = z
   .min(8, "Password must be at least 8 characters")
   .max(32, "Password must be at most 32 characters");
 
+const loginPasswordSchema = z.string();
+
 export const registerSchema = z
   .object({
     email: z.email("Invalid email address"),
@@ -25,5 +27,21 @@ export type RegisterActionState = {
     email?: string[];
     password?: string[];
     confirm_password?: string[];
+  };
+};
+
+export const loginSchema = z.object({
+  email: z.email("Invalid email address"),
+  password: loginPasswordSchema,
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export type LoginActionState = {
+  success?: boolean;
+  message?: string;
+  fieldErrors?: {
+    email?: string[];
+    password?: string[];
   };
 };
