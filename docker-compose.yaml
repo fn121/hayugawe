@@ -39,6 +39,7 @@ services:
       - 3000:3000
     environment:
       - API_URL=http://task:8080
+      - AUTH_API_URL=http://auth:8080
     depends_on:
       - task
     networks:

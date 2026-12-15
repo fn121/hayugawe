@@ -1,6 +1,4 @@
-// import type { CreateClientConfig } from "./client/client.gen";
-
-import { CreateClientConfig } from "./auth/client";
+import { CreateClientConfig } from "./auth/client.gen";
 
 export const createClientConfig: CreateClientConfig = (config) => ({
   ...config,

@@ -37,6 +37,7 @@ export async function registerActionWithState(
 
     // Tangani error dari response API backend
     if (error) {
+      console.error(error);
       return {
         success: false,
         message:
@@ -50,7 +51,8 @@ export async function registerActionWithState(
       success: true,
       message: "Account created successfully! You can now sign in.",
     };
-  } catch (_) {
+  } catch (error) {
+    console.error(error);
     // Tangani network error / server down
     return {
       success: false,
