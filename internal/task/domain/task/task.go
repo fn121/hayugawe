@@ -3,45 +3,39 @@ package task
 import (
 	"errors"
 	"fmt"
-
-	"github.com/google/uuid"
 )
 
 type Task struct {
-	ID string `json:"id"`
-	Title string `json:"title"`
-	IsDone bool `json:"is_done"`
+	id     string
+	title  string
+	isDone bool
 }
 
-func(t *Task) MarkDone() {
-	t.IsDone = true
-}
+// Getters
+func (t Task) ID() string { return t.id }
+func (t Task) Title() string { return t.title }
+func (t Task) IsDone() bool {return t.isDone}
 
-func(t *Task) MarkTodo() {
-	t.IsDone = false
-}
-
-func(t *Task) ToggleStatus() {
-	t.IsDone = !t.IsDone
-}
+// Behavior / Mutators
+func (t *Task) MarkDone() {t.isDone = true }
+func (t *Task) MarkTodo() {t.isDone = false}
+func (t *Task) ToggleStatus() {t.isDone = !t.isDone}
+func (t *Task) ChangeTitle(title string) {t.title = title}
 
 func (t *Task) Validate() error {
 	var err error
-	if t.ID == "" {
+	if t.id == "" {
 		err = errors.New("empty ID")
 	}
-
-	if t.Title == "" {
+	if t.title == "" {
 		err = errors.New("empty Title")
 	}
 
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrTaskInvalid, err )
+		return fmt.Errorf("%w: %w", ErrTaskInvalid, err)
 	}
-	
 	return nil
 }
-
 
 type TaskService struct {
 	list []Task
@@ -51,28 +45,25 @@ type PostTask struct {
 	Title string `json:"title"`
 }
 
-func NewTask(taskData PostTask) (*Task, error){
+
+func NewTask(id, title string, isDone bool) (*Task, error) {
 	task := Task{
-		ID: uuid.NewString(),
-		Title: taskData.Title,
-		IsDone: false,
+		id:     id,
+		title:  title,
+		isDone: isDone,
 	}
 
-	err := task.Validate();
-	if err != nil {
+	if err := task.Validate(); err != nil {
 		return nil, err
 	}
+
 	return &task, nil
 }
 
-
-func MustNewTask(taskData PostTask) (*Task){
-
-	newTask, err := NewTask(taskData)
-
+func MustNewTask(id, title string, isDone bool) *Task {
+	newTask, err := NewTask(id, title, isDone)
 	if err != nil {
 		panic(err)
 	}
-
 	return newTask
 }

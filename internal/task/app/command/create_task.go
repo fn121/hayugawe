@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/fn121/hayugawe/internal/task/domain/task"
+	"github.com/google/uuid"
 )
 
 type CreateTask struct {
@@ -25,7 +26,7 @@ func NewCreateTaskHandler(repo task.Repository) CreateTaskHandler {
 
 func (h CreateTaskHandler) Handle(ctx context.Context, cmd CreateTask) (taskID string, error error) {
 	
-	newTask, err := task.NewTask(cmd.TaskData)
+	newTask, err := task.NewTask(uuid.NewString(), cmd.TaskData.Title, false)
 	if err != nil {
 		return "", fmt.Errorf("fail to create task: %w", err)
 	}
@@ -34,5 +35,5 @@ func (h CreateTaskHandler) Handle(ctx context.Context, cmd CreateTask) (taskID s
 	if errSave != nil {
 		return "", fmt.Errorf("fail to save: %w", errSave)
 	}
-	return newTask.ID, nil
+	return newTask.ID(), nil
 }

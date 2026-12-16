@@ -6,6 +6,7 @@ import (
 
 	"github.com/fn121/hayugawe/internal/task/adapters"
 	"github.com/fn121/hayugawe/internal/task/domain/task"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -64,7 +65,7 @@ func testTaskRepository_UpdateTask(t *testing.T, r task.Repository) {
 
 	// update
 	task.MarkDone()
-	errUpdate := r.UpdateTask(ctx, task.ID, *task)
+	errUpdate := r.UpdateTask(ctx, task.ID(), *task)
 	require.NoError(t, errUpdate)
 
 	// assert
@@ -77,8 +78,8 @@ func testTaskRepository_UpdateTask_invalid_task(t *testing.T, r task.Repository)
 	ctx := context.Background()
 
 	// update
-	nt.Title = ""
-	errUpdate := r.UpdateTask(ctx, nt.ID, *nt)
+	nt.ChangeTitle("")
+	errUpdate := r.UpdateTask(ctx, nt.ID(), *nt)
 	require.Error(t, errUpdate)
 	assert.ErrorIs(t, errUpdate, task.ErrTaskInvalid )
 }
@@ -88,12 +89,12 @@ func testTaskRepository_UpdateTask_not_exist_return_error(t *testing.T, r task.R
 	newTask := newTask()
 	ctx := context.Background()
 
-	errUpdate := r.UpdateTask(ctx, newTask.ID, *newTask)
+	errUpdate := r.UpdateTask(ctx, newTask.ID(), *newTask)
 	assert.ErrorIs(t, errUpdate, task.ErrTaskNotFound)
 }
 
 func newTask() *task.Task {
-	return task.MustNewTask(task.PostTask{Title: "Do home work"})
+	return task.MustNewTask(uuid.NewString(), "Do home work", false)
 }
 
 
@@ -102,7 +103,7 @@ func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task)
 	require.NotNil(t, task)
 
 	ctx := context.Background()
-	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID)
+	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID())
 	require.NoError(t, err)
 
 	assert.Equal(t, task, taskFromRepo)

@@ -15,7 +15,7 @@ type TaskModel struct {
 }
 
 func (t TaskModel) TypeDomain() task.Task {
-	return task.Task{ID: t.ID, Title: t.Title, IsDone: t.IsDone}
+	return *task.MustNewTask(t.ID, t.Title, t.IsDone)
 }
 
 func (t TaskModel) ReadModel() query.Task {
@@ -43,7 +43,7 @@ type MemoryTaskRepository struct {
 }
 
 func domainToModel(t task.Task) (TaskModel) {
-	return TaskModel{ID: t.ID, Title: t.Title, IsDone: t.IsDone}
+	return TaskModel{ID: t.ID(), Title: t.Title(), IsDone: t.IsDone()}
 }
 
 // Find implements [task.Repository].
@@ -67,15 +67,13 @@ func (mtr *MemoryTaskRepository) FindTaskByID(_ context.Context, taskID string) 
 // Save implements [task.Repository].
 func (mtr *MemoryTaskRepository) AddTask(_ context.Context, task task.Task) error {
 	ctx := context.Background()
-	existTask, err := mtr.FindTaskByID(ctx, task.ID)
+	existTask, err := mtr.FindTaskByID(ctx, task.ID())
 	
 	// task not found, add new task
 	if err != nil {
 		mtr.list = append(mtr.list, domainToModel(task))
 	} else {
-		// update task
-		existTask.Title = task.Title
-		existTask.IsDone = task.IsDone
+		*existTask = task
 	}
 	return nil
 }
@@ -86,7 +84,7 @@ func (mtr *MemoryTaskRepository) UpdateTask(_ context.Context, taskID string, t 
 	if err != nil {
 		return err
 	}
-	t.ID = taskID
+	// t.ID = taskID
 
 	// update
 	for i := range mtr.list {
