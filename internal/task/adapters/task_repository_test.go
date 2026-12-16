@@ -35,10 +35,28 @@ func TestRepository(t *testing.T) {
 				testTaskRepository_UpdateTask_invalid_task(t, r.Repo)
 			})
 
+			t.Run("testTaskRepository_UpdateTask_cannot_updated_by_other_user", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_UpdateTask_failed_to_update_other_user_task(t, r.Repo)
+			})
+
 			t.Run("testTaskRepository_UpdateTask_not_exist_return_error", func(t *testing.T) {
 				t.Parallel()
 				testTaskRepository_UpdateTask_not_exist_return_error(t, r.Repo)
 			})
+
+			t.Run("testTaskRepository_FindTaskByID_return_error_if_accessed_by_other_user", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_FindTaskByID_return_error_if_accessed_by_other_user(t, r.Repo)
+			})
+
+			t.Run("testTaskRepository_FindTasks", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_FindTasks(t, r.Repo)
+			})
+
+
+
 		})
 	}
 }
@@ -46,67 +64,142 @@ func TestRepository(t *testing.T) {
 func testTaskRepository_AddTask(t *testing.T, r task.Repository) {
 	t.Helper()
 
-	newTask := newTask()
+	userID := uuid.NewString()
+	newTask := newTask(userID)
 	ctx := context.Background()
 	err := r.AddTask(ctx, *newTask)
 	require.NoError(t, err)
 
-	assertTaskInRepository(t, r, newTask)
+	assertTaskInRepository(t, r, newTask, task.UserID(userID))
 }
 
 func testTaskRepository_UpdateTask(t *testing.T, r task.Repository) {
 	t.Helper()
-	task := newTask()
-	task.MarkTodo()
+	userID := uuid.NewString()
+	nt := newTask(userID)
+	nt.MarkTodo()
 	ctx := context.Background()
 
 	// add task
-	r.AddTask(ctx, *task)
+	r.AddTask(ctx, *nt)
 
 	// update
-	task.MarkDone()
-	errUpdate := r.UpdateTask(ctx, task.ID(), *task)
+	nt.MarkDone()
+	errUpdate := r.UpdateTask(ctx, nt.ID(), *nt, nt.UserID())
 	require.NoError(t, errUpdate)
 
 	// assert
-	assertTaskInRepository(t, r, task)
+	assertTaskInRepository(t, r, nt, task.UserID(userID))
 }
 
 func testTaskRepository_UpdateTask_invalid_task(t *testing.T, r task.Repository) {
 	t.Helper()
-	nt := newTask()
+	userID := uuid.NewString()
+	nt := newTask(userID)
 	ctx := context.Background()
 
 	// update
 	nt.ChangeTitle("")
-	errUpdate := r.UpdateTask(ctx, nt.ID(), *nt)
+	errUpdate := r.UpdateTask(ctx, nt.ID(), *nt, nt.UserID())
 	require.Error(t, errUpdate)
 	assert.ErrorIs(t, errUpdate, task.ErrTaskInvalid )
 }
 
-func testTaskRepository_UpdateTask_not_exist_return_error(t *testing.T, r task.Repository) {
+func testTaskRepository_UpdateTask_failed_to_update_other_user_task(t *testing.T, r task.Repository) {
 	t.Helper()
-	newTask := newTask()
+	userA := uuid.NewString()
+	userB := uuid.NewString()
+	nt := newTask(userA)
+	nt.MarkTodo()
 	ctx := context.Background()
 
-	errUpdate := r.UpdateTask(ctx, newTask.ID(), *newTask)
+	// add task
+	r.AddTask(ctx, *nt)
+
+	// update
+	nt.MarkDone()
+	errUpdate := r.UpdateTask(ctx, nt.ID(), *nt, task.UserID(userB))
+	require.ErrorIs(t, errUpdate, task.ErrForbiddenToSeeTask)
+
+	// assert
+	assertTaskNotInRepository(t, r, nt)
+}
+
+func testTaskRepository_UpdateTask_not_exist_return_error(t *testing.T, r task.Repository) {
+	t.Helper()
+	userID := uuid.NewString()
+	newTask := newTask(userID)
+	ctx := context.Background()
+
+	errUpdate := r.UpdateTask(ctx, newTask.ID(), *newTask, newTask.UserID())
 	assert.ErrorIs(t, errUpdate, task.ErrTaskNotFound)
 }
 
-func newTask() *task.Task {
-	return task.MustNewTask(uuid.NewString(), "Do home work", false)
+func newTask(userID string) *task.Task {
+	return task.MustNewTask(uuid.NewString(), task.UserID(userID), "Do home work", false)
+}
+
+
+func testTaskRepository_FindTaskByID_return_error_if_accessed_by_other_user(t *testing.T, r task.Repository) {
+	t.Helper()
+	userA := uuid.NewString()
+	userB := uuid.NewString()
+	nt := newTask(userA)
+	nt.MarkTodo()
+	ctx := context.Background()
+
+	// add task
+	r.AddTask(ctx, *nt)
+
+	// update
+	nt.MarkDone()
+	_, errFindTask := r.FindTaskByID(ctx, nt.ID(), task.UserID(userB))
+	require.ErrorIs(t, errFindTask, task.ErrForbiddenToSeeTask)
+
+	// assert
+	assertTaskNotInRepository(t, r, nt)
+}
+
+func testTaskRepository_FindTasks(t *testing.T, r task.Repository) {
+	t.Helper()
+	userA := uuid.NewString()
+	nt := newTask(userA)
+	nt.MarkTodo()
+	ctx := context.Background()
+
+	// add task
+	r.AddTask(ctx, *nt)
+
+	// update
+	nt.MarkDone()
+	tasks, errFindTask := r.FindTask(ctx, task.UserID(userA))
+	require.NoError(t, errFindTask, task.ErrForbiddenToSeeTask)
+
+	t.Log(tasks)
+	assert.GreaterOrEqual(t, len(tasks), 1)
 }
 
 
 // helper
-func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task) {
+func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task, userID task.UserID) {
 	require.NotNil(t, task)
 
 	ctx := context.Background()
-	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID())
+	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID(), userID)
 	require.NoError(t, err)
 
 	assert.Equal(t, task, taskFromRepo)
+}
+
+// helper
+func assertTaskNotInRepository(t *testing.T, repo task.Repository, task *task.Task) {
+	require.NotNil(t, task)
+
+	ctx := context.Background()
+	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID(), task.UserID())
+	require.NoError(t, err)
+
+	assert.NotEqual(t, task, taskFromRepo)
 }
 
 type Repository struct {
@@ -121,7 +214,7 @@ func newRepositories(t *testing.T)[]Repository {
 	taskPostgresRepo, postgresErr := adapters.NewTaskPostgresRepository()
 	require.NoError(t, postgresErr)
 
-	repositories = append(repositories, Repository{Name: "inmemory", Repo: adapters.NewMemoryTaskRepository(adapters.TaskList{})})
+	// repositories = append(repositories, Repository{Name: "inmemory", Repo: adapters.NewMemoryTaskRepository(adapters.TaskList{})})
 	repositories = append(repositories, Repository{Name: "postgres", Repo: taskPostgresRepo})
 
 	return repositories

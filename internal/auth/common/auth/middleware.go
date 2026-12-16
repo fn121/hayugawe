@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
+	nethttpmiddleware "github.com/oapi-codegen/nethttp-middleware"
 )
 
 type contextKey string
@@ -85,6 +87,16 @@ func (am *AuthMiddleware) NewAuthFunc() openapi3filter.AuthenticationFunc {
 		*req = *req.WithContext(context.WithValue(req.Context(), userKey, user))
 		return nil
 	}
+}
+
+func (am *AuthMiddleware) Validator(spec  *openapi3.T) func(next http.Handler) http.Handler {
+	validator := nethttpmiddleware.OapiRequestValidatorWithOptions(spec, &nethttpmiddleware.Options{
+		Options: openapi3filter.Options{
+			AuthenticationFunc: am.NewAuthFunc(),
+		},
+	})
+
+	return validator
 }
 
 func GetUserFromCtx(ctx context.Context) (AuthUser, error) {

@@ -15,7 +15,8 @@ servers:
       hostname:
         default: localhost:8080
 
-security: []
+security:
+  - BearerAuth: []
 tags:
   - name: Tasks
     description: Task management
@@ -143,6 +144,14 @@ paths:
                 $ref: "#/components/schemas/HttpError"
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT access token.
+
   schemas:
     Task:
       type: object
@@ -153,10 +162,13 @@ components:
           type: string
         is_done:
           type: boolean
+        user_id:
+          type: string
       required:
         - id
         - title
         - is_done
+        - user_id
 
     PostTask:
       type: object

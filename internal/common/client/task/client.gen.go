@@ -29,6 +29,7 @@ type Task struct {
 	Id     string `json:"id"`
 	IsDone bool   `json:"is_done"`
 	Title  string `json:"title"`
+	UserId string `json:"user_id"`
 }
 
 // CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.

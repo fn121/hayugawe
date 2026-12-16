@@ -11,25 +11,32 @@ import (
 
 func TestNewTask(t *testing.T) {
 	id := uuid.NewString()
+	userID := task.UserID(uuid.NewString())
 	title := "Add feature: task project"
 	isDone := false
 
-	gotTask, err := task.NewTask(id, title, isDone)
+	gotTask, err := task.NewTask(id, userID, title, isDone)
 	require.NoError(t, err)
 
 	assert.Equal(t, id, gotTask.ID())
+	assert.Equal(t, userID, gotTask.UserID())
 	assert.Equal(t, title, gotTask.Title())
 	assert.Equal(t, isDone, gotTask.IsDone())
 }
 
 func TestNewTask_invalid(t *testing.T) {
 	t.Run("empty ID", func(t *testing.T) {
-		_, err := task.NewTask("", "Valid title", false)
+		_, err := task.NewTask("", task.UserID(uuid.NewString()), "Valid title", false)
+		require.Error(t, err)
+	})
+
+	t.Run("empty UserID", func(t *testing.T) {
+		_, err := task.NewTask(uuid.NewString(), "", "Valid title", false)
 		require.Error(t, err)
 	})
 
 	t.Run("empty Title", func(t *testing.T) {
-		_, err := task.NewTask(uuid.NewString(), "", false)
+		_, err := task.NewTask(uuid.NewString(), task.UserID(uuid.NewString()), "", false)
 		require.Error(t, err)
 	})
 }
@@ -51,9 +58,9 @@ func TestNewTask_MarkTodo(t *testing.T) {
 }
 
 func newExampleTaskTodo() *task.Task {
-	return task.MustNewTask(uuid.NewString(), "basic example task", false)
+	return task.MustNewTask(uuid.NewString(), task.UserID(uuid.NewString()), "basic example task", false)
 }
 
 func newExampleTaskDone() *task.Task {
-	return task.MustNewTask(uuid.NewString(), "basic example task", true)
+	return task.MustNewTask(uuid.NewString(), task.UserID(uuid.NewString()), "basic example task", true)
 }

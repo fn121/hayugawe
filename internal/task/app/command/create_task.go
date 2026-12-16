@@ -3,12 +3,14 @@ package command
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/fn121/hayugawe/internal/task/domain/task"
 	"github.com/google/uuid"
 )
 
 type CreateTask struct {
+	UserID   task.UserID
 	TaskData task.PostTask
 }
 
@@ -24,9 +26,9 @@ func NewCreateTaskHandler(repo task.Repository) CreateTaskHandler {
 	return CreateTaskHandler{repo}
 }
 
-func (h CreateTaskHandler) Handle(ctx context.Context, cmd CreateTask) (taskID string, error error) {
-	
-	newTask, err := task.NewTask(uuid.NewString(), cmd.TaskData.Title, false)
+func (h CreateTaskHandler) Handle(ctx context.Context, cmd CreateTask) (taskID string, err error) {
+	log.Printf("create task command userid: %s", cmd.UserID)
+	newTask, err := task.NewTask(uuid.NewString(), cmd.UserID, cmd.TaskData.Title, false)
 	if err != nil {
 		return "", fmt.Errorf("fail to create task: %w", err)
 	}

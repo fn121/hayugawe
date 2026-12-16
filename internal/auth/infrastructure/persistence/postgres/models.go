@@ -14,6 +14,7 @@ type Task struct {
 	ID     pgtype.UUID
 	Title  string
 	IsDone pgtype.Bool
+	UserID pgtype.UUID
 }
 
 type User struct {
