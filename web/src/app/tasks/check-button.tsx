@@ -1,6 +1,6 @@
 "use client";
 
-import { markTaskAsDone, markTaskAsTodo } from "./actions";
+import { toggleTaskAction } from "./actions";
 import { Task } from "./page";
 
 export function CheckButton({ task }: { task: Task }) {
@@ -9,11 +9,7 @@ export function CheckButton({ task }: { task: Task }) {
       type="checkbox"
       checked={task.is_done}
       onChange={async () => {
-        if (task.is_done) {
-          markTaskAsTodo(task.id);
-        } else {
-          markTaskAsDone(task.id);
-        }
+        toggleTaskAction(task.id, task.is_done);
       }}
     />
   );

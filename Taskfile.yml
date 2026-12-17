@@ -71,3 +71,8 @@ tasks:
     desc: run docker compose in prod mode
     cmds:
       - docker compose -f docker-compose.prod.yaml up --build
+
+  web:dev:
+    desc: run web with pnpm run dev
+    cmds:
+      - cd web && pnpm run dev

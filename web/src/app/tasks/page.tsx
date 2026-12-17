@@ -1,6 +1,18 @@
-import { refresh } from "next/cache";
 import { Suspense } from "react";
-import { CheckButton } from "./check-button";
+import { getTaskList } from "@/client/task";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TaskCheckbox } from "./task-checkbox";
+import { createTaskAction } from "./actions";
 
 export interface Task {
   id: string;
@@ -8,35 +20,27 @@ export interface Task {
   is_done: boolean;
 }
 
-export interface PostTask {
-  title: string;
-}
-
-export const baseApiUrl = process.env.API_URL;
-export async function createTask(formData: FormData) {
-  "use server";
-  const title = formData.get("title");
-  const postTask: PostTask = {
-    title: title ? title.toString() : "untitled task",
-  };
-
-  // @TODO: handle not ok status response
-  await fetch(`${baseApiUrl}/api/tasks`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(postTask),
-  });
-
-  refresh();
-}
-
 async function TaskList() {
-  const data = await fetch(`${baseApiUrl}/api/tasks`);
-  const tasks: Task[] = await data.json();
+  const { data: tasks, error } = await getTaskList();
+
+  if (error) {
+    return (
+      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+        Gagal memuat daftar tugas. Silakan coba beberapa saat lagi.
+      </div>
+    );
+  }
+
+  if (!tasks || tasks.length === 0) {
+    return (
+      <div className="py-8 text-center text-sm text-muted-foreground">
+        Belum ada tugas. Tambahkan tugas baru di atas!
+      </div>
+    );
+  }
+
   return (
-    <ul>
+    <ul className="divide-y divide-border rounded-md border">
       {tasks.map((task) => (
         <TaskItem key={task.id} task={task} />
       ))}
@@ -46,29 +50,62 @@ async function TaskList() {
 
 function TaskItem({ task }: { task: Task }) {
   return (
-    <li>
-      <CheckButton task={task} />
-      <span>{task.title}</span>
+    <li className="flex items-center gap-3 p-3.5 transition-colors hover:bg-muted/50">
+      <TaskCheckbox taskId={task.id} isDone={task.is_done} />
+      <label
+        htmlFor={`task-${task.id}`}
+        className={`flex-1 cursor-pointer select-none text-sm ${
+          task.is_done ? "text-muted-foreground line-through" : "font-medium"
+        }`}
+      >
+        {task.title}
+      </label>
     </li>
   );
 }
 
 function FormAddTask() {
   return (
-    <form action={createTask}>
-      <input type="text" name="title" />
-      <button type="submit">Add</button>
+    <form action={createTaskAction} className="flex w-full items-center gap-2">
+      <Input
+        type="text"
+        name="title"
+        placeholder="Tulis tugas baru..."
+        required
+        className="flex-1"
+      />
+      <Button type="submit">Tambah</Button>
     </form>
+  );
+}
+
+function TaskListSkeleton() {
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
+    </div>
   );
 }
 
 export default function TasksPage() {
   return (
-    <div>
-      <FormAddTask />
-      <Suspense fallback={<p>Memuat data....</p>}>
-        <TaskList />
-      </Suspense>
-    </div>
+    <main className="container mx-auto max-w-2xl px-4 py-10">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">Daftar Tugas</CardTitle>
+          <CardDescription>
+            Kelola dan pantau progres pekerjaan harianmu.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <FormAddTask />
+          <Suspense fallback={<TaskListSkeleton />}>
+            <TaskList />
+          </Suspense>
+        </CardContent>
+      </Card>
+    </main>
   );
 }
