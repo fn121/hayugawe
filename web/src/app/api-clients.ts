@@ -1,37 +1,34 @@
 import { client as authClient } from "@/client/auth/client.gen";
 import { client as taskClient } from "@/client/task/client.gen";
+import { clientNext } from "@hey-api/openapi-ts/plugins";
 import { cookies } from "next/headers";
+
+let isInitialized = false;
 
 // update api clients to set baseUrl for each client
 export function initApiClients() {
-  // set client urls
-  authClient.setConfig({
-    baseUrl: process.env.AUTH_API_URL,
-  });
+  if (isInitialized) return;
 
-  authClient.interceptors.request.use(async (request) => {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("access_token")?.value;
+  configureClient(authClient, process.env.AUTH_API_URL);
+  configureClient(taskClient, process.env.API_URL);
 
-    if (token) {
-      request.headers.set("Authorization", `Bearer ${token}`);
-    }
+  isInitialized = true;
+}
 
-    return request;
-  });
+function configureClient(
+  client: typeof clientNext,
+  baseUrl: string | undefined,
+) {
+  client.setConfig({ baseUrl });
+  client.interceptors.request.use(authInterceptor);
+}
 
-  taskClient.setConfig({
-    baseUrl: process.env.API_URL,
-  });
+async function authInterceptor(request: Request) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("access_token")?.value;
 
-  taskClient.interceptors.request.use(async (request) => {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("access_token")?.value;
-
-    if (token) {
-      request.headers.set("Authorization", `Bearer ${token}`);
-    }
-
-    return request;
-  });
+  if (token) {
+    request.headers.set("Authorization", `Bearer ${token}`);
+  }
+  return request;
 }
