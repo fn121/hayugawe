@@ -33,6 +33,16 @@ tasks:
           ./internal/task/... \
           ./internal/auth/...
 
+  test:e2e:
+    desc: test end to end tests
+    cmds:
+      - docker compose up --build --wait -d # run only db
+      - defer: docker compose down
+      - task: goose:up
+      - |
+        go test -v -count=1 {{.CLI_ARGS}} \
+          ./internal/common/...
+
   sqlc:
     desc: generate model and queries
     cmds:
