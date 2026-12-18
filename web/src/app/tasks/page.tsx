@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskCheckbox } from "./task-checkbox";
 import { createTaskAction } from "./actions";
+import { handleApiResponse } from "@/common/api";
 
 export interface Task {
   id: string;
@@ -21,7 +22,7 @@ export interface Task {
 }
 
 async function TaskList() {
-  const { data: tasks, error } = await getTaskList();
+  const { data: tasks, error } = await handleApiResponse(getTaskList());
 
   if (error) {
     return (
