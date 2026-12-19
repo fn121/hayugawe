@@ -5,7 +5,7 @@ version: "3"
 vars:
   GREETING: Hello, world!
 
-dotenv: [".env.test"]
+# dotenv: [".env.test"]
 
 tasks:
   default:
@@ -21,7 +21,7 @@ tasks:
 
       - go tool oapi-codegen --package http --generate std-http-server,models,spec -o internal/auth/presentation/http/server_interface.gen.go api/auth/openapi/openapi.yaml
       - go tool oapi-codegen --package auth --generate client,models -o internal/common/client/auth/client.gen.go api/auth/openapi/openapi.yaml
-      - cd web && pnpm gen:openapi -i ../api/auth/openapi/openapi.yaml -o ./src/client/auth
+      - cd web && pnpm run gen:openapi
   test:
     desc: test the codes
     cmds:
@@ -73,6 +73,15 @@ tasks:
       - docker compose -f docker-compose.prod.yaml up --build
 
   web:dev:
+    dotenv: [".env.test"]
     desc: run web with pnpm run dev
     cmds:
       - cd web && pnpm run dev
+  web:build:local:
+    cmds:
+      - cd web && SKIP_ENV_VALIDATION=1 pnpm run build
+      - cd web && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+  web:start:local:
+    dotenv: [".env.test"]
+    cmds:
+      - cd web && node .next/standalone/server.js

@@ -21,12 +21,17 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 /**
  * Get task list
  */
-export const getTaskList = <ThrowOnError extends boolean = false>(options?: Options<GetTaskListData, ThrowOnError>): RequestResult<GetTaskListResponses, GetTaskListErrors, ThrowOnError> => (options?.client ?? client).get<GetTaskListResponses, GetTaskListErrors, ThrowOnError>({ url: '/tasks', ...options });
+export const getTaskList = <ThrowOnError extends boolean = false>(options?: Options<GetTaskListData, ThrowOnError>): RequestResult<GetTaskListResponses, GetTaskListErrors, ThrowOnError> => (options?.client ?? client).get<GetTaskListResponses, GetTaskListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/tasks',
+    ...options
+});
 
 /**
  * Create a task
  */
 export const createTask = <ThrowOnError extends boolean = false>(options: Options<CreateTaskData, ThrowOnError>): RequestResult<CreateTaskResponses, CreateTaskErrors, ThrowOnError> => (options.client ?? client).post<CreateTaskResponses, CreateTaskErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/tasks',
     ...options,
     headers: {
@@ -38,14 +43,26 @@ export const createTask = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Mark task as done
  */
-export const markTaskAsDone = <ThrowOnError extends boolean = false>(options: Options<MarkTaskAsDoneData, ThrowOnError>): RequestResult<MarkTaskAsDoneResponses, MarkTaskAsDoneErrors, ThrowOnError> => (options.client ?? client).patch<MarkTaskAsDoneResponses, MarkTaskAsDoneErrors, ThrowOnError>({ url: '/tasks/{taskId}/status/done', ...options });
+export const markTaskAsDone = <ThrowOnError extends boolean = false>(options: Options<MarkTaskAsDoneData, ThrowOnError>): RequestResult<MarkTaskAsDoneResponses, MarkTaskAsDoneErrors, ThrowOnError> => (options.client ?? client).patch<MarkTaskAsDoneResponses, MarkTaskAsDoneErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/tasks/{taskId}/status/done',
+    ...options
+});
 
 /**
  * Mark task as todo
  */
-export const markTaskAsTodo = <ThrowOnError extends boolean = false>(options: Options<MarkTaskAsTodoData, ThrowOnError>): RequestResult<MarkTaskAsTodoResponses, MarkTaskAsTodoErrors, ThrowOnError> => (options.client ?? client).patch<MarkTaskAsTodoResponses, MarkTaskAsTodoErrors, ThrowOnError>({ url: '/tasks/{taskId}/status/todo', ...options });
+export const markTaskAsTodo = <ThrowOnError extends boolean = false>(options: Options<MarkTaskAsTodoData, ThrowOnError>): RequestResult<MarkTaskAsTodoResponses, MarkTaskAsTodoErrors, ThrowOnError> => (options.client ?? client).patch<MarkTaskAsTodoResponses, MarkTaskAsTodoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/tasks/{taskId}/status/todo',
+    ...options
+});
 
 /**
  * Test CI/CD deployment
  */
-export const testCicd = <ThrowOnError extends boolean = false>(options?: Options<TestCicdData, ThrowOnError>): RequestResult<TestCicdResponses, TestCicdErrors, ThrowOnError> => (options?.client ?? client).get<TestCicdResponses, TestCicdErrors, ThrowOnError>({ url: '/testcicd', ...options });
+export const testCicd = <ThrowOnError extends boolean = false>(options?: Options<TestCicdData, ThrowOnError>): RequestResult<TestCicdResponses, TestCicdErrors, ThrowOnError> => (options?.client ?? client).get<TestCicdResponses, TestCicdErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/testcicd',
+    ...options
+});
