@@ -1,5 +1,6 @@
 import { client as authClient } from "@/client/auth/client.gen";
 import { client as taskClient } from "@/client/task/client.gen";
+import { appConfig } from "@/config/config";
 import { clientNext } from "@hey-api/openapi-ts/plugins";
 import { cookies } from "next/headers";
 
@@ -9,8 +10,8 @@ let isInitialized = false;
 export function initApiClients() {
   if (isInitialized) return;
 
-  configureClient(authClient, process.env.AUTH_API_URL);
-  configureClient(taskClient, process.env.API_URL);
+  configureClient(authClient, appConfig.services.authUrl);
+  configureClient(taskClient, appConfig.services.taskUrl);
 
   isInitialized = true;
 }

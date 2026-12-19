@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { appConfig } from "./config/config";
 
 const AUTH_PAGES = ["/auth/login", "/auth/register"];
 
 async function isValidToken(token: string): Promise<boolean> {
-  const jwtSecret = process.env.JWT_SECRET;
-  if (!jwtSecret) {
-    throw new Error("JWT_SECRET env is missing!");
-  }
-
   try {
-    const secret = new TextEncoder().encode(jwtSecret);
-    await jwtVerify(token, secret);
+    await jwtVerify(token, appConfig.auth.jwtSecret);
     return true;
   } catch (error) {
     // Token invalid, signature salah, atau sudah kedaluwarsa (expired)
@@ -22,7 +17,7 @@ async function isValidToken(token: string): Promise<boolean> {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const token = request.cookies.get("access_token")?.value;
+  const token = request.cookies.get(appConfig.auth.accessTokenKey)?.value;
   const isAuthPage = AUTH_PAGES.some((page) => pathname.startsWith(page));
 
   // Verifikasi token hanya jika ada
@@ -42,7 +37,7 @@ export async function proxy(request: NextRequest) {
     const response = NextResponse.redirect(loginUrl);
     // Hapus cookie jika ternyata tokennya expired/rusak agar bersih
     if (token) {
-      response.cookies.delete("access_token");
+      response.cookies.delete(appConfig.auth.accessTokenKey);
     }
     return response;
   }

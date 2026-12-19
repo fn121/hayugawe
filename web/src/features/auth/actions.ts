@@ -124,10 +124,11 @@ export async function loginActionWithState(
 import { cookies } from "next/headers";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { appConfig } from "@/config/config";
 
 async function saveAccessToken(token: string) {
   const cookieStore = await cookies();
-  cookieStore.set("access_token", token, {
+  cookieStore.set(appConfig.auth.accessTokenKey, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -137,6 +138,6 @@ async function saveAccessToken(token: string) {
 
 export async function logoutAction() {
   const cookieStore = await cookies();
-  cookieStore.delete("access_token");
+  cookieStore.delete(appConfig.auth.accessTokenKey);
   refresh();
 }
