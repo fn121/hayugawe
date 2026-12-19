@@ -67,7 +67,11 @@ function TaskItem({ task }: { task: Task }) {
 
 function FormAddTask() {
   return (
-    <form action={createTaskAction} className="flex w-full items-center gap-2">
+    <form
+      data-testid="add-task-form"
+      action={createTaskAction}
+      className="flex w-full items-center gap-2"
+    >
       <Input
         type="text"
         name="title"

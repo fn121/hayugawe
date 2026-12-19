@@ -37,7 +37,7 @@ export function LoginForm({ ...props }: React.ComponentProps<typeof Card>) {
         <CardDescription>Enter your information below to login</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction}>
+        <form data-testid="login-form" action={formAction}>
           <FieldGroup>
             {/* Pesan error atau sukses global */}
             {state.message && (

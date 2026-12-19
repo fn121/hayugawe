@@ -108,11 +108,6 @@ export async function loginActionWithState(
     // 4. Berhasil
     // set token to cookie
     await saveAccessToken(data.access_token);
-
-    return {
-      success: true,
-      message: "success to login",
-    };
   } catch (error) {
     console.error(error);
     // Tangani network error / server down
@@ -121,10 +116,14 @@ export async function loginActionWithState(
       message: "Network error. Please try again later.",
     };
   }
+
+  revalidatePath("/tasks");
+  redirect("/tasks");
 }
 
 import { cookies } from "next/headers";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 async function saveAccessToken(token: string) {
   const cookieStore = await cookies();

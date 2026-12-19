@@ -11,23 +11,32 @@ test.describe("Alur Autentikasi & Proteksi Rute", () => {
     await expect(page).toHaveURL(/\/auth\/login/);
   });
 
-  // test("berhasil login dan menyimpan cookie token", async ({
-  //   page,
-  //   context,
-  // }) => {
-  //   await page.goto("/login");
+  test("berhasil login dan menyimpan cookie token", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/auth/login");
 
-  //   // Sesuaikan label/placeholder dengan form login kamu
-  //   await page.getByLabel(/email/i).fill("user@example.com");
-  //   await page.getByLabel(/password/i).fill("password123");
-  //   await page.getByRole("button", { name: /login|masuk/i }).click();
+    // pastikan masuk login form
+    expect(page.getByTestId("login-form")).toBeVisible();
 
-  //   // Pastikan pindah ke halaman utama setelah login
-  //   await expect(page).toHaveURL("/tasks");
+    // Sesuaikan label/placeholder dengan form login kamu
+    await page.getByLabel(/email/i).fill("asdf@asdf.asdf");
+    await page.getByLabel(/password/i).fill("asdf@asdf.asdf");
+    await page.getByRole("button", { name: /login|masuk/i }).click();
 
-  //   // Verifikasi cookie autentikasi benar-benar tersimpan di browser
-  //   const cookies = await context.cookies();
-  //   const authCookie = cookies.find((c) => c.name === "access_token");
-  //   expect(authCookie).toBeDefined();
-  // });
+    // Pastikan pindah ke halaman utama setelah login
+    await expect(page).toHaveURL("/tasks");
+
+    // pastikan tidak ada login form, lalu pastikan masuk ke page task
+    await expect(page.getByTestId("login-form")).toBeHidden();
+
+    // pastikan tidak ada login form, lalu pastikan masuk ke page task
+    await expect(page.getByTestId("add-task-form")).toBeVisible();
+
+    // Verifikasi cookie autentikasi benar-benar tersimpan di browser
+    const cookies = await context.cookies();
+    const authCookie = cookies.find((c) => c.name === "access_token");
+    expect(authCookie).toBeDefined();
+  });
 });
