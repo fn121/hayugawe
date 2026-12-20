@@ -4,7 +4,6 @@ services:
       - db
     build:
       context: .
-      dockerfile: docker/app-dev/Dockerfile.dev
       args:
         - SERVICE_NAME=task
     env_file:
@@ -14,14 +13,13 @@ services:
     networks:
       - app-network
     environment:
-      - DATABASE_URL=postgres://asdf:asdf@db:5432/asdf?sslmode=disable
+      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:${DB_PORT}/${DB_NAME}?sslmode=disable
 
   auth:
     depends_on:
       - db
     build:
       context: .
-      dockerfile: docker/app-dev/Dockerfile.dev
       args:
         - SERVICE_NAME=auth
     env_file:
@@ -31,12 +29,11 @@ services:
     networks:
       - app-network
     environment:
-      - DATABASE_URL=postgres://asdf:asdf@db:5432/asdf?sslmode=disable
+      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:${DB_PORT}/${DB_NAME}?sslmode=disable
 
   server:
     build:
       context: web
-      dockerfile: Dockerfile.dev
     ports:
       - 3000:3000
     env_file:
@@ -54,11 +51,11 @@ services:
     image: postgres:17-trixie
     restart: unless-stopped
     environment:
-      POSTGRES_USER: asdf
-      POSTGRES_PASSWORD: asdf
-      POSTGRES_DB: asdf
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "${DB_PORT}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:

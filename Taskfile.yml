@@ -66,11 +66,11 @@ tasks:
   compose:up:dev:
     desc: run docker compose in dev mode
     cmds:
-      - docker compose up --build
+      - docker compose -f docker-compose.dev.yaml up --build
   compose:up:prod:
     desc: run docker compose in prod mode
     cmds:
-      - docker compose -f docker-compose.prod.yaml up --build
+      - docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up --build
 
   web:dev:
     dotenv: [".env.test"]
@@ -85,3 +85,7 @@ tasks:
     dotenv: [".env.test"]
     cmds:
       - cd web && node .next/standalone/server.js
+  test:frontend:e2e:
+    desc: run pnpm run test:e2e
+    cmds:
+      - cd web && pnpm run test:e2e
