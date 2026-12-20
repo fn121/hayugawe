@@ -1,5 +1,7 @@
 import { env } from "./env";
 
+const API_PATH = "/api";
+
 export const appConfig = {
   app: {
     env: env.NODE_ENV,
@@ -11,7 +13,7 @@ export const appConfig = {
     accessTokenKey: "access_token",
   },
   services: {
-    authUrl: env.AUTH_API_URL,
-    taskUrl: env.API_URL,
+    authUrl: env.AUTH_API_URL + API_PATH,
+    taskUrl: env.API_URL + API_PATH,
   },
 } as const;
