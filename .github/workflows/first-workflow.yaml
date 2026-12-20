@@ -72,7 +72,7 @@ jobs:
             build_context: .
             build_args: "--build-arg SERVICE_NAME=auth"
           - service_name: frontend-service
-            dockerfile_path: Dockerfile.prod
+            dockerfile_path: ./web/Dockerfile.prod
             build_context: ./web
             build_args: ""
 
