@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+
+FROM golang:1.26.4-trixie AS builder
+WORKDIR /app
+
+# 1. Cache dependencies (di-share penuh antar service)
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+# 2. Salin source code (pastikan ada .dockerignore agar folder web/ & .git tidak ikut)
+COPY . .
+
+# 3. Terima & validasi argumen nama service
+ARG SERVICE_NAME
+RUN test -n "$SERVICE_NAME" || (echo "Error: SERVICE_NAME build-arg is required" && exit 1)
+
+# 4. Compile static binary + strip debug symbols (-s -w)
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/app ./cmd/${SERVICE_NAME}
+
+# 5. Runtime image super ringan & berjalan sebagai non-root
+FROM gcr.io/distroless/static-debian12:nonroot
+WORKDIR /app
+
+COPY --from=builder /bin/app /app/server
+
+EXPOSE 8080
+
+CMD ["/app/server"]

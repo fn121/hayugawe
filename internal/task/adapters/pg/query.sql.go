@@ -12,22 +12,28 @@ import (
 )
 
 const createTask = `-- name: CreateTask :exec
-INSERT INTO tasks (id, title, is_done) VALUES ($1, $2, $3)
+INSERT INTO tasks (id, title, is_done, user_id) VALUES ($1, $2, $3, $4)
 `
 
 type CreateTaskParams struct {
 	ID     pgtype.UUID
 	Title  string
 	IsDone pgtype.Bool
+	UserID pgtype.UUID
 }
 
 func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) error {
-	_, err := q.db.Exec(ctx, createTask, arg.ID, arg.Title, arg.IsDone)
+	_, err := q.db.Exec(ctx, createTask,
+		arg.ID,
+		arg.Title,
+		arg.IsDone,
+		arg.UserID,
+	)
 	return err
 }
 
 const findTaskByID = `-- name: FindTaskByID :one
-SELECT id, title, is_done 
+SELECT id, title, is_done, user_id 
 FROM tasks 
 WHERE id = $1
 `
@@ -35,17 +41,23 @@ WHERE id = $1
 func (q *Queries) FindTaskByID(ctx context.Context, id pgtype.UUID) (Task, error) {
 	row := q.db.QueryRow(ctx, findTaskByID, id)
 	var i Task
-	err := row.Scan(&i.ID, &i.Title, &i.IsDone)
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.IsDone,
+		&i.UserID,
+	)
 	return i, err
 }
 
 const findTasks = `-- name: FindTasks :many
-SELECT id, title, is_done 
+SELECT id, title, is_done, user_id 
 FROM tasks
+WHERE user_id = $1
 `
 
-func (q *Queries) FindTasks(ctx context.Context) ([]Task, error) {
-	rows, err := q.db.Query(ctx, findTasks)
+func (q *Queries) FindTasks(ctx context.Context, userID pgtype.UUID) ([]Task, error) {
+	rows, err := q.db.Query(ctx, findTasks, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +65,12 @@ func (q *Queries) FindTasks(ctx context.Context) ([]Task, error) {
 	var items []Task
 	for rows.Next() {
 		var i Task
-		if err := rows.Scan(&i.ID, &i.Title, &i.IsDone); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.IsDone,
+			&i.UserID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -9,6 +9,7 @@ import (
 
 type MarkTaskAsTodo struct {
 	TaskID string
+	UserID task.UserID
 }
 
 type MarkTaskAsTodoHandler struct {
@@ -24,7 +25,7 @@ func NewMarkTaskAsTodoHandler(repo task.Repository) MarkTaskAsTodoHandler {
 }
 
 func (h MarkTaskAsTodoHandler) Handle(ctx context.Context, cmd MarkTaskAsTodo) (error) {
-	task, err := h.repo.FindTaskByID(ctx, cmd.TaskID)
+	task, err := h.repo.FindTaskByID(ctx, cmd.TaskID, cmd.UserID)
 	if err != nil {
 		return fmt.Errorf("failed to find task: %w", err)
 	}
@@ -35,5 +36,6 @@ func (h MarkTaskAsTodoHandler) Handle(ctx context.Context, cmd MarkTaskAsTodo) (
 		ctx,
 		cmd.TaskID,
 		*task,
+		cmd.UserID,
 	)
 }

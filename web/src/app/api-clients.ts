@@ -1,0 +1,30 @@
+import { client as authClient } from "@/client/auth/client.gen";
+import { client as taskClient } from "@/client/task/client.gen";
+import { clientNext } from "@hey-api/openapi-ts/plugins";
+import { cookies } from "next/headers";
+
+let isInitialized = false;
+
+// update api clients to set baseUrl for each client
+export function initApiClients() {
+  if (isInitialized) return;
+
+  configureClient(authClient);
+  configureClient(taskClient);
+
+  isInitialized = true;
+}
+
+function configureClient(client: typeof clientNext) {
+  client.interceptors.request.use(authInterceptor);
+}
+
+async function authInterceptor(request: Request) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("access_token")?.value;
+
+  if (token) {
+    request.headers.set("Authorization", `Bearer ${token}`);
+  }
+  return request;
+}

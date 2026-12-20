@@ -1,5 +1,5 @@
 -- name: CreateTask :exec
-INSERT INTO tasks (id, title, is_done) VALUES ($1, $2, $3);
+INSERT INTO tasks (id, title, is_done, user_id) VALUES ($1, $2, $3, $4);
 
 -- name: UpdateTask :one
 UPDATE tasks
@@ -11,7 +11,8 @@ RETURNING id;
 
 -- name: FindTasks :many
 SELECT * 
-FROM tasks;
+FROM tasks
+WHERE user_id = $1;
 
 -- name: FindTaskByID :one
 SELECT * 

@@ -5,7 +5,7 @@ version: "3"
 vars:
   GREETING: Hello, world!
 
-dotenv: [".env.test"]
+# dotenv: [".env.test"]
 
 tasks:
   default:
@@ -16,17 +16,38 @@ tasks:
   openapi:
     desc: generate open api server and clients
     cmds:
-      - cd internal/task && go tool oapi-codegen --package ports --generate std-http-server,models -o ports/server_interface.gen.go ../../api/task/openapi/openapi.yaml
-      - cd internal/task && go tool oapi-codegen --package task --generate client,models -o common/client/task/client.gen.go ../../api/task/openapi/openapi.yaml
+      - go tool oapi-codegen --package ports --generate std-http-server,models,spec -o internal/task/ports/server_interface.gen.go api/task/openapi/openapi.yaml
+      - go tool oapi-codegen --package task --generate client,models -o internal/common/client/task/client.gen.go api/task/openapi/openapi.yaml
+
+      - go tool oapi-codegen --package http --generate std-http-server,models,spec -o internal/auth/presentation/http/server_interface.gen.go api/auth/openapi/openapi.yaml
+      - go tool oapi-codegen --package auth --generate client,models -o internal/common/client/auth/client.gen.go api/auth/openapi/openapi.yaml
+      - cd web && pnpm run gen:openapi
   test:
     desc: test the codes
     cmds:
-      - cd internal/task && go test ./... -v -count=1 {{.CLI_ARGS}}
+      - docker compose up --build --wait db -d # run only db
+      - defer: docker compose down
+      - task: goose:up
+      - |
+        go test -v -count=1 {{.CLI_ARGS}} \
+          ./internal/task/... \
+          ./internal/auth/...
+
+  test:e2e:
+    desc: test end to end tests
+    cmds:
+      - docker compose up --build --wait -d # run only db
+      - defer: docker compose down
+      - task: goose:up
+      - |
+        go test -v -count=1 {{.CLI_ARGS}} \
+          ./internal/common/...
 
   sqlc:
     desc: generate model and queries
     cmds:
       - cd db/task && sqlc generate
+      - cd db/auth && sqlc generate
 
   goose:new:
     desc: add new file
@@ -41,3 +62,30 @@ tasks:
     desc: apply terraform with env from .env
     cmds:
       - set -a && source .env && set +a && cd terraform && terraform apply
+
+  compose:up:dev:
+    desc: run docker compose in dev mode
+    cmds:
+      - docker compose -f docker-compose.dev.yaml up --build
+  compose:up:prod:
+    desc: run docker compose in prod mode
+    cmds:
+      - docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up --build
+
+  web:dev:
+    dotenv: [".env.test"]
+    desc: run web with pnpm run dev
+    cmds:
+      - cd web && pnpm run dev
+  web:build:local:
+    cmds:
+      - cd web && SKIP_ENV_VALIDATION=1 pnpm run build
+      - cd web && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+  web:start:local:
+    dotenv: [".env.test"]
+    cmds:
+      - cd web && node .next/standalone/server.js
+  test:frontend:e2e:
+    desc: run pnpm run test:e2e
+    cmds:
+      - cd web && pnpm run test:e2e

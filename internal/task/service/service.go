@@ -26,7 +26,7 @@ func NewComponentTestApplication() app.Application {
 	return newApplication(taskRepo, taskRepo)
 }
 
-func newApplication(repo task.Repository, queryRepo query.GetTaskListReadModel ) app.Application {
+func newApplication(repo task.Repository, queryRepo task.Repository) app.Application {
 
 	return app.Application{
 		Commands: app.Commands{

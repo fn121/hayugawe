@@ -1,0 +1,13 @@
+services:
+  task:
+    build:
+      dockerfile: docker/prod/Dockerfile.prod
+
+  auth:
+    build:
+      dockerfile: docker/prod/Dockerfile.prod
+
+  server:
+    build:
+      context: web
+      dockerfile: Dockerfile.prod

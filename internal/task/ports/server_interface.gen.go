@@ -6,9 +6,16 @@
 package ports
 
 import (
+	"bytes"
+	"compress/flate"
+	"encoding/base64"
 	"fmt"
 	"net/http"
+	"net/url"
+	"path"
+	"strings"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
 )
 
@@ -27,6 +34,7 @@ type Task struct {
 	Id     string `json:"id"`
 	IsDone bool   `json:"is_done"`
 	Title  string `json:"title"`
+	UserId string `json:"user_id"`
 }
 
 // CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.
@@ -281,4 +289,118 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/testcicd", wrapper.TestCICD)
 
 	return m
+}
+
+// Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
+// Stored as a slice of fixed-width chunks rather than one concatenated
+// const string: with thousands of chunks the chained `+` fold is several
+// times slower for the Go compiler than parsing a slice literal.
+var swaggerSpec = []string{
+	"1FZfb+M2DP8qArdHX5z2OuDgtzbddhk6oNg67KELDqzNJLrakibR2YLA332gFOeve7vDhqF7chxL5O8P",
+	"SWkDpW2cNWQ4QLGBUC6pwfjzPbP71nvr5YX+xMbVJD8bCgEXBAXcYKU8/d5SYOgycN468qwpHC3bAK+d",
+	"LA/stVlA12Ugu7SnCorH3cJZ1i+0Tx+pjCHvbeAHDM8S5Tg8a97C0eaOzIKXUFxkf5MqbRpKNJxEVwPw",
+	"M9DhQ2XNIbUna2tCIx93wM62tYH8h8GQJzB1BX2cfbL9/nP8XQaBytZrXv8sBib0N4Se/HUr0mzgKb59",
+	"Z32DDAX88OsDZFBRKL12rK1J/yksSwpBsX0mM/rNQJZKIpKMEWCXfcnsoJPk2syt5DgOd30/VXPrVYMG",
+	"F9osFGN4DpBBrUsyIYpkMIa+dlguSV2OxsLT19voochzjJ9G1i8O1IX3uG4X+AcpMU5d308hgxX5kDJf",
+	"jMajsSy3jgw6DQW8HV3E4A55GdXJE5piAwtieYjxKNCnFRTwPcXCu9OBQdwJzpqQdL0cj+VRWsNk4lZ0",
+	"rtZl3Jx/DAKh76RYRUxN3Pi1pzkU8FW+77l823B5LMBupy16j+sk7rGokW+tAytP7DWtqFKhjabN27pe",
+	"S4yrLwT4KVz7KTAA5mgASBG2TYN+neSLdkeoUjK4CFLaD1H0mUwLGwZkn3hCpihG6gkKfGOr9b/GZzdR",
+	"uuOuY99Sd2b01XlVRwPKCPNE+QyWhBX5uHeSwL65swnmeaBffkrt0cfiPek9pOyA1m4Gb2s3v7h8e/UN",
+	"ZDDvm7r1+o2nOXkyJcH5NOxeR3EkkxX2lE+Lo8t6hht5TKsuD4zchrwfuw65XJ5Xz4/onyXIdbhNI9Oh",
+	"x4Y4evI46OT0VmasvMpkgKyfSCnxJ/04VXf22eXToH+mSmFQkVB05eq/cSXmN5bV3LamOjFG9Ett20P7",
+	"EnPYVvazzHmQhf8DcyKh12kOJwkHzaHApS6rF4+2Bwo8mU5u/+m59uJ9bz+onlpdVwpNpSpytV0rpx3V",
+	"2lA/OWHoynZ6uznTaTLNJ7f7WML4YBS/kiNQZFYJaSLfCJIBzw5ub7ERDu9tjzOp3EB+NdwmcrzUqqIV",
+	"1dZJApXWHl2jijzfLG1g6Z4ul/tQBiv0Gp/q5F3/MXXEHNtaTpNaYsun4t343VjIz3boX+gcgwva0ty2",
+	"amLZzbq/AgAA//8=",
+}
+
+// decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
+// after base64-decoding and flate-decompressing the embedded blob.
+func decodeSpec() ([]byte, error) {
+	encoded := strings.Join(swaggerSpec, "")
+	compressed, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
+	}
+	zr := flate.NewReader(bytes.NewReader(compressed))
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(zr); err != nil {
+		return nil, fmt.Errorf("read flate: %w", err)
+	}
+	if err := zr.Close(); err != nil {
+		return nil, fmt.Errorf("close flate reader: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
+var rawSpec = decodeSpecCached()
+
+// a naive cache of the decoded OpenAPI spec
+func decodeSpecCached() func() ([]byte, error) {
+	data, err := decodeSpec()
+	return func() ([]byte, error) {
+		return data, err
+	}
+}
+
+// Constructs a synthetic filesystem for resolving external references when loading openapi specifications.
+func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
+	res := make(map[string]func() ([]byte, error))
+	if len(pathToFile) > 0 {
+		res[pathToFile] = rawSpec
+	}
+
+	return res
+}
+
+// GetSpec returns the OpenAPI specification corresponding to the generated
+// code in this file. External references in the spec are resolved through
+// PathToRawSpec; externally-referenced files must be embedded in their
+// corresponding Go packages (via the import-mapping feature). URL-based
+// external refs are not supported.
+func GetSpec() (swagger *openapi3.T, err error) {
+	resolvePath := PathToRawSpec("")
+
+	loader := openapi3.NewLoader()
+	loader.IsExternalRefsAllowed = true
+	loader.ReadFromURIFunc = func(loader *openapi3.Loader, url *url.URL) ([]byte, error) {
+		pathToFile := url.String()
+		pathToFile = path.Clean(pathToFile)
+		getSpec, ok := resolvePath[pathToFile]
+		if !ok {
+			err1 := fmt.Errorf("path not found: %s", pathToFile)
+			return nil, err1
+		}
+		return getSpec()
+	}
+	var specData []byte
+	specData, err = rawSpec()
+	if err != nil {
+		return
+	}
+	swagger, err = loader.LoadFromData(specData)
+	if err != nil {
+		return
+	}
+	return
+}
+
+// GetSpecJSON returns the raw JSON bytes of the embedded OpenAPI
+// specification: decompressed but not unmarshaled. External references
+// are not resolved here; the bytes are the spec exactly as embedded by
+// codegen. The result is cached at package init time, so repeated calls
+// are cheap.
+func GetSpecJSON() ([]byte, error) {
+	return rawSpec()
+}
+
+// GetSwagger returns the OpenAPI specification corresponding to the
+// generated code in this file.
+//
+// Deprecated: GetSwagger predates kin-openapi renaming openapi3.Swagger
+// to openapi3.T. Use [GetSpec] instead. This wrapper is retained for
+// backwards compatibility.
+func GetSwagger() (*openapi3.T, error) {
+	return GetSpec()
 }
