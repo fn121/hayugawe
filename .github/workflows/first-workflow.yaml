@@ -64,9 +64,17 @@ jobs:
       matrix:
         include:
           - service_name: task-service
-            context_path: ./internal/task
+            dockerfile_path: ./docker/prod/Dockerfile.prod
+            build_context: .
+            build_args: "--build-arg SERVICE_NAME=task"
+          - service_name: auth-service
+            dockerfile_path: ./docker/prod/Dockerfile.prod
+            build_context: .
+            build_args: "--build-arg SERVICE_NAME=auth"
           - service_name: frontend-service
-            context_path: ./web
+            dockerfile_path: Dockerfile.prod
+            build_context: ./web
+            build_args: ""
 
     steps:
       - name: Checkout kode
@@ -87,7 +95,7 @@ jobs:
       - name: Build and Push Docker Image
         run: |
           IMAGE_URI="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ matrix.service_name }}:${{ github.sha }}"
-          docker build -t $IMAGE_URI -f ${{matrix.context_path}}/Dockerfile.prod ${{matrix.context_path}}
+          docker build -t $IMAGE_URI  ${{ matrix.build_args }} -f ${{ matrix.dockerfile_path }} ${{ matrix.build_context }}
           docker push $IMAGE_URI
 
       - name: Deploy to Cloud Run
@@ -99,3 +107,4 @@ jobs:
           # @TODO change the uri to be injected in terraform cloudrun instead
           env_vars: |
             DATABASE_URL=${{secrets.DATABASE_URL}}
+            JWT_SECRET=${{secrets.JWT_SECRET}}
