@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TaskCheckbox } from "./task-checkbox";
 import { createTaskAction } from "./actions";
 import { handleApiResponse } from "@/common/api";
+import { DeleteTaskButton } from "./delete-task-button";
 
 export interface Task {
   id: string;
@@ -61,6 +62,7 @@ function TaskItem({ task }: { task: Task }) {
       >
         {task.title}
       </label>
+      <DeleteTaskButton taskId={task.id} />
     </li>
   );
 }

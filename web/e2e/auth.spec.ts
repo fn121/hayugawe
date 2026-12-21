@@ -40,3 +40,32 @@ test.describe("Alur Autentikasi & Proteksi Rute", () => {
     expect(authCookie).toBeDefined();
   });
 });
+
+test.describe("Alur Manajemen Task", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/auth/login");
+    await page.getByLabel(/email/i).fill("asdf@asdf.asdf");
+    await page.getByLabel(/password/i).fill("asdf@asdf.asdf");
+    await page.getByRole("button", { name: /login|masuk/i }).click();
+    await expect(page).toHaveURL("/tasks");
+  });
+
+  test("berhasil menambah lalu menghapus task", async ({ page }) => {
+    const taskTitle = `Task E2E ${Date.now()}`;
+
+    // 1. Tambah task baru lewat form
+    const addForm = page.getByTestId("add-task-form");
+    await addForm.getByRole("textbox").fill(taskTitle);
+    await addForm.getByRole("button").click();
+
+    // 2. Pastikan task muncul di daftar
+    const taskItem = page.locator("li", { hasText: taskTitle });
+    await expect(taskItem).toBeVisible();
+
+    // 3. Klik tombol hapus pada item task tersebut
+    await taskItem.getByRole("button", { name: /hapus tugas/i }).click();
+
+    // 4. Pastikan task hilang dari daftar
+    await expect(taskItem).toBeHidden();
+  });
+});

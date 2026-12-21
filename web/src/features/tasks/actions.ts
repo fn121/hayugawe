@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createTask, markTaskAsDone, markTaskAsTodo } from "@/client/task";
+import {
+  createTask,
+  deleteTask,
+  markTaskAsDone,
+  markTaskAsTodo,
+} from "@/client/task";
+import { handleApiResponse } from "@/common/api";
 
 // export async function markTaskAsDone(taskID: string) {
 //   // @TODO: handle not ok status response
@@ -34,7 +40,7 @@ export async function createTaskAction(formData: FormData) {
     return;
   }
 
-  revalidatePath("/tasks"); // Sesuaikan dengan route halaman tasks-mu
+  revalidatePath("/tasks");
 }
 
 export async function toggleTaskAction(taskId: string, isDone: boolean) {
@@ -58,4 +64,19 @@ export async function toggleTaskAction(taskId: string, isDone: boolean) {
   }
 
   revalidatePath("/tasks");
+}
+
+export async function deleteTaskAction(taskId: string) {
+  const { error } = await handleApiResponse(
+    deleteTask({
+      path: { taskId },
+    }),
+  );
+
+  if (error) {
+    return { error: "Gagal menghapus tugas. Silakan coba lagi." };
+  }
+
+  revalidatePath("/tasks"); // Sesuaikan dengan route halaman task kamu
+  return { success: true };
 }
