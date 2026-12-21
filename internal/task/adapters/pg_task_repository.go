@@ -139,6 +139,33 @@ func (r *TaskPostgresRepository) GetTaskList(ctx context.Context, userID task.Us
 	return queryTasks, nil
 }
 
+// adapters/task_postgres_repository.go
+func (r *TaskPostgresRepository) DeleteTask(ctx context.Context, taskID string, userID task.UserID) error {
+	tDomain, err := r.FindTaskByID(ctx, taskID, userID)
+	if err != nil {
+		return  fmt.Errorf("failted to delete task: %w", err)
+	}
+	// check access
+	if errAccessTask := task.CanUserSeeTask(userID, *tDomain); errAccessTask != nil {
+		return fmt.Errorf("failed to udpate task: %w", errAccessTask)
+	}
+
+	rowsAffected, err := r.queries.DeleteTask(ctx, pg.DeleteTaskParams {
+		ID: pgTypeUUIDParse(taskID),
+		UserID: pgTypeUUIDParse(string(userID)),
+	})
+
+	if err != nil {
+		return fmt.Errorf("failed to delete task: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return task.ErrTaskNotFound
+	}
+
+	return nil
+}
+
 func NewTaskPostgresRepository() (repo *TaskPostgresRepository, err error) {
 	pool, err := NewPGXConnectionPool()
 	if err != nil {
@@ -257,4 +284,11 @@ func (r *TaskPostgresRepository) findTasksByUserID(ctx context.Context, userID t
 		Bytes: uuid.MustParse(string(userID)),
 		Valid: true,
 	})
+}
+
+func pgTypeUUIDParse(s string) pgtype.UUID {
+	return pgtype.UUID{
+			Bytes: uuid.MustParse(string(s)),
+			Valid: true,
+		}
 }

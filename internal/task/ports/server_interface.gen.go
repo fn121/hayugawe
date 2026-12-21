@@ -48,6 +48,9 @@ type ServerInterface interface {
 	// CreateTask Create a task
 	// (POST /tasks)
 	CreateTask(w http.ResponseWriter, r *http.Request)
+	// DeleteTask Delete a task
+	// (DELETE /tasks/{taskId})
+	DeleteTask(w http.ResponseWriter, r *http.Request, taskId string)
 	// MarkTaskAsDone Mark task as done
 	// (PATCH /tasks/{taskId}/status/done)
 	MarkTaskAsDone(w http.ResponseWriter, r *http.Request, taskId string)
@@ -87,6 +90,32 @@ func (siw *ServerInterfaceWrapper) CreateTask(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateTask(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTask operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", r.PathValue("taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTask(w, r, taskId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -284,6 +313,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tasks", wrapper.GetTaskList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/tasks", wrapper.CreateTask)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/tasks/{taskId}", wrapper.DeleteTask)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/tasks/{taskId}/status/done", wrapper.MarkTaskAsDone)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/tasks/{taskId}/status/todo", wrapper.MarkTaskAsTodo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/testcicd", wrapper.TestCICD)
@@ -296,22 +326,22 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"1FZfb+M2DP8qArdHX5z2OuDgtzbddhk6oNg67KELDqzNJLrakibR2YLA332gFOeve7vDhqF7chxL5O8P",
-	"SWkDpW2cNWQ4QLGBUC6pwfjzPbP71nvr5YX+xMbVJD8bCgEXBAXcYKU8/d5SYOgycN468qwpHC3bAK+d",
-	"LA/stVlA12Ugu7SnCorH3cJZ1i+0Tx+pjCHvbeAHDM8S5Tg8a97C0eaOzIKXUFxkf5MqbRpKNJxEVwPw",
-	"M9DhQ2XNIbUna2tCIx93wM62tYH8h8GQJzB1BX2cfbL9/nP8XQaBytZrXv8sBib0N4Se/HUr0mzgKb59",
-	"Z32DDAX88OsDZFBRKL12rK1J/yksSwpBsX0mM/rNQJZKIpKMEWCXfcnsoJPk2syt5DgOd30/VXPrVYMG",
-	"F9osFGN4DpBBrUsyIYpkMIa+dlguSV2OxsLT19voochzjJ9G1i8O1IX3uG4X+AcpMU5d308hgxX5kDJf",
-	"jMajsSy3jgw6DQW8HV3E4A55GdXJE5piAwtieYjxKNCnFRTwPcXCu9OBQdwJzpqQdL0cj+VRWsNk4lZ0",
-	"rtZl3Jx/DAKh76RYRUxN3Pi1pzkU8FW+77l823B5LMBupy16j+sk7rGokW+tAytP7DWtqFKhjabN27pe",
-	"S4yrLwT4KVz7KTAA5mgASBG2TYN+neSLdkeoUjK4CFLaD1H0mUwLGwZkn3hCpihG6gkKfGOr9b/GZzdR",
-	"uuOuY99Sd2b01XlVRwPKCPNE+QyWhBX5uHeSwL65swnmeaBffkrt0cfiPek9pOyA1m4Gb2s3v7h8e/UN",
-	"ZDDvm7r1+o2nOXkyJcH5NOxeR3EkkxX2lE+Lo8t6hht5TKsuD4zchrwfuw65XJ5Xz4/onyXIdbhNI9Oh",
-	"x4Y4evI46OT0VmasvMpkgKyfSCnxJ/04VXf22eXToH+mSmFQkVB05eq/cSXmN5bV3LamOjFG9Ett20P7",
-	"EnPYVvazzHmQhf8DcyKh12kOJwkHzaHApS6rF4+2Bwo8mU5u/+m59uJ9bz+onlpdVwpNpSpytV0rpx3V",
-	"2lA/OWHoynZ6uznTaTLNJ7f7WML4YBS/kiNQZFYJaSLfCJIBzw5ub7ERDu9tjzOp3EB+NdwmcrzUqqIV",
-	"1dZJApXWHl2jijzfLG1g6Z4ul/tQBiv0Gp/q5F3/MXXEHNtaTpNaYsun4t343VjIz3boX+gcgwva0ty2",
-	"amLZzbq/AgAA//8=",
+	"1Fbfb+M2DP5XBG6Pvji964CD39p022XogGLrsIcuOLA2k+hqS5pEdwsC/+8DpTg/3dsVG4bsyXEskh+/",
+	"j6S4htI2zhoyHKBYQyiX1GD8+YHZfeu99fJCf2LjapKfDYWAC4ICrrFSnn5vKTB0GThvHXnWFA6OrYFX",
+	"To4H9tosoOsyECvtqYLiYXtwlvUH7eMnKqPLOxv4HsOTeDl0z5o3cLS5JbPgJRQX2d+ESkZDgYaD6GoA",
+	"fgY6fKys2U/t0dqa0MjHLbATszaQ/zjo8gimrqD3swu2sz/F32UQqGy95tXPImBCf03oyV+1Qs0aHuPb",
+	"d9Y3yFDAD7/eQwYVhdJrx9qa9J/CsqQQFNsnMqPfDGSpJGKS0QNsoy+ZHXQSXJu5lRiH7q7upmpuvWrQ",
+	"4EKbhWIMTwEyqHVJJkSSDEbXVw7LJam3o7Hk6euN91DkOcZPI+sXe+zCB1y1C/yDlAinru6mkMEz+ZAi",
+	"X4zGo7Ect44MOg0FvBtdROcOeRnZyROaYg0LYnmI8CjQpxUU8D3FwrvVgUHUCc6akHh9Ox7Lo7SGyURT",
+	"dK7WZTTOPwWB0HdSrCKmJhp+7WkOBXyV73ou3zRcHguw23KL3uMqkXtIasy31oGVJ/aanqlSoY2izdu6",
+	"XomPy1cC/Byu3RQYAHMwAKQI26ZBv0r0RbkjVCkZXAQp7ftI+kymhQ0DtE88IVMkI/UEBb621epfy2c7",
+	"UbrDrmPfUnci9OVpVUcBygjziPkMloQV+Wg7SWDf3NoE89TRLz+l9uh98S7pHaRsL63tDN7Ubn7x9t3l",
+	"N5DBvG/q1us3nubkyZQEp9OwO4/iSCIr7FM+Lo4u6zNcy2NadYm9mphOS+Ym/r8pGYceG+IowsOgdNMb",
+	"GaryKqMAsn4EpUifFeCYztkX10vCPtSpl/+NGBGFsazmtjXVkR6JwdfokQdGbkPeX4MOuVyeSvMj+idx",
+	"chVu0hV2pvI06J+oUhhUTOhshBH+0hjtob1GHLaV/SJx7uXg/0CcmNB5isOJwkFxKHCpy+rFVeOeAk+m",
+	"k5t/ume8uH/vLo7HVteVQlOpilxtV8ppR7U21E8mGFqhj7fNE54m03xys/MlGe+NujNZSYRmlZCm5BtB",
+	"MqDZ3jYdG2F/j36YSeUG8s/DbSLXfa0qeqbaOgmg0tmDtbbI8/XSBpbu6XLZTzN4Rq/xsU7a9R9TR8yx",
+	"reV2r8W3fCrej9+PJfnZFv0LnWNwQZs0N62asuxm3V8BAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

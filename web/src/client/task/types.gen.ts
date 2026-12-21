@@ -69,6 +69,36 @@ export type CreateTaskResponses = {
 
 export type CreateTaskResponse = CreateTaskResponses[keyof CreateTaskResponses];
 
+export type DeleteTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task ID
+         */
+        taskId: string;
+    };
+    query?: never;
+    url: '/tasks/{taskId}';
+};
+
+export type DeleteTaskErrors = {
+    /**
+     * Task not found
+     */
+    404: HttpError;
+};
+
+export type DeleteTaskError = DeleteTaskErrors[keyof DeleteTaskErrors];
+
+export type DeleteTaskResponses = {
+    /**
+     * Task deleted successfully
+     */
+    204: void;
+};
+
+export type DeleteTaskResponse = DeleteTaskResponses[keyof DeleteTaskResponses];
+
 export type MarkTaskAsDoneData = {
     body?: never;
     path: {

@@ -55,8 +55,20 @@ func TestRepository(t *testing.T) {
 				testTaskRepository_FindTasks(t, r.Repo)
 			})
 
+			t.Run("testTaskRepository_DeleteTask", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_DeleteTask(t, r.Repo)
+			})
 
+			t.Run("testTaskRepository_DeleteTask_not_exist_return_error", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_DeleteTask_not_exist_return_error(t, r.Repo)
+			})
 
+			t.Run("testTaskRepository_DeleteTask_cannot_deleted_by_other_user", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_DeleteTask_cannot_deleted_by_other_user(t, r.Repo)
+			})
 		})
 	}
 }
@@ -179,6 +191,53 @@ func testTaskRepository_FindTasks(t *testing.T, r task.Repository) {
 	assert.GreaterOrEqual(t, len(tasks), 1)
 }
 
+func testTaskRepository_DeleteTask(t *testing.T, r task.Repository) {
+	t.Helper()
+	userID := uuid.NewString()
+	nt := newTask(userID)
+	ctx := context.Background()
+
+	// add task
+	errAdd := r.AddTask(ctx, *nt)
+	require.NoError(t, errAdd)
+
+	// delete task
+	errDelete := r.DeleteTask(ctx, nt.ID(), task.UserID(userID))
+	require.NoError(t, errDelete)
+
+	// assert task is deleted
+	_, errFind := r.FindTaskByID(ctx, nt.ID(), task.UserID(userID))
+	assert.ErrorIs(t, errFind, task.ErrTaskNotFound)
+}
+
+func testTaskRepository_DeleteTask_not_exist_return_error(t *testing.T, r task.Repository) {
+	t.Helper()
+	userID := uuid.NewString()
+	nt := newTask(userID)
+	ctx := context.Background()
+
+	errDelete := r.DeleteTask(ctx, nt.ID(), nt.UserID())
+	assert.ErrorIs(t, errDelete, task.ErrTaskNotFound)
+}
+
+func testTaskRepository_DeleteTask_cannot_deleted_by_other_user(t *testing.T, r task.Repository) {
+	t.Helper()
+	userA := uuid.NewString()
+	userB := uuid.NewString()
+	nt := newTask(userA)
+	ctx := context.Background()
+
+	// add task as user A
+	errAdd := r.AddTask(ctx, *nt)
+	require.NoError(t, errAdd)
+
+	// attempt delete as user B
+	errDelete := r.DeleteTask(ctx, nt.ID(), task.UserID(userB))
+	require.ErrorIs(t, errDelete, task.ErrForbiddenToSeeTask)
+
+	// assert task still exists for user A
+	assertTaskInRepository(t, r, nt, task.UserID(userA))
+}
 
 // helper
 func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task, userID task.UserID) {

@@ -88,6 +88,18 @@ func (c TaskHTTPClient) CreateTask(t *testing.T, title string) (taskID string) {
 	return taskID
 }
 
+func (c TaskHTTPClient) DeleteTask(t *testing.T, taskID string) {
+	t.Helper()
+	ctx := context.Background()
+
+	resp, err := c.client.DeleteTaskWithResponse(ctx, taskID)
+	if err!= nil {
+		t.Logf("error in delete task helper test, %s", err)
+	}
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNoContent, resp.StatusCode())
+}
+
 func (c TaskHTTPClient) GetTaskList(t *testing.T) []task.Task  {
 	ctx := context.Background()
 	resp, err := c.client.GetTaskListWithResponse(ctx)
