@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateTaskData, CreateTaskErrors, CreateTaskResponses, GetTaskListData, GetTaskListErrors, GetTaskListResponses, MarkTaskAsDoneData, MarkTaskAsDoneErrors, MarkTaskAsDoneResponses, MarkTaskAsTodoData, MarkTaskAsTodoErrors, MarkTaskAsTodoResponses, TestCicdData, TestCicdErrors, TestCicdResponses } from './types.gen';
+import type { CreateTaskData, CreateTaskErrors, CreateTaskResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskResponses, GetTaskListData, GetTaskListErrors, GetTaskListResponses, MarkTaskAsDoneData, MarkTaskAsDoneErrors, MarkTaskAsDoneResponses, MarkTaskAsTodoData, MarkTaskAsTodoErrors, MarkTaskAsTodoResponses, TestCicdData, TestCicdErrors, TestCicdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -38,6 +38,15 @@ export const createTask = <ThrowOnError extends boolean = false>(options: Option
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Delete a task
+ */
+export const deleteTask = <ThrowOnError extends boolean = false>(options: Options<DeleteTaskData, ThrowOnError>): RequestResult<DeleteTaskResponses, DeleteTaskErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTaskResponses, DeleteTaskErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/tasks/{taskId}',
+    ...options
 });
 
 /**

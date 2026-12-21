@@ -18,3 +18,7 @@ WHERE user_id = $1;
 SELECT * 
 FROM tasks 
 WHERE id = $1;
+
+-- name: DeleteTask :execrows
+DELETE FROM tasks
+WHERE id = $1 AND user_id = $2;
