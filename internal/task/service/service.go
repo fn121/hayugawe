@@ -33,6 +33,7 @@ func newApplication(repo task.Repository, queryRepo task.Repository) app.Applica
 			MarkTaskAsDone: command.NewMarkTaskAsDoneHandler(repo),
 			MarkTaskAsTodo: command.NewMarkTaskAsTodoHandler(repo),
 			CreateTask: command.NewCreateTaskHandler(repo),
+			DeleteTask: command.NewDeleteTaskHandler(repo),
 		},
 		Queries: app.Queries{
 			GetTaskList: query.NewGetTaskListHandler(queryRepo),

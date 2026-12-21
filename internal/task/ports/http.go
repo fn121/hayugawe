@@ -2,6 +2,7 @@ package ports
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
@@ -144,6 +145,38 @@ func (h HttpServer) MarkTaskAsTodo(w http.ResponseWriter, r *http.Request, taskI
 		json.NewEncoder(w).Encode(HttpError{Message: err.Error()})
 	}
 	
+
+	w.WriteHeader(http.StatusNoContent)
+}
+// DeleteTask Delete a task
+// (DELETE /tasks/{taskId})
+func (h HttpServer) DeleteTask(w http.ResponseWriter, r *http.Request, taskId string) {
+	user, err := auth.GetUserFromCtx(r.Context())
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_ = json.NewEncoder(w).Encode(HttpError{Message: "Unauthorized"})
+		return
+	}
+
+	err = h.app.Commands.DeleteTask.Handle(r.Context(), command.DeleteTask{
+		UserID: task.UserID(user.ID),
+		TaskID: taskId,
+	})
+	if err != nil {
+		if errors.Is(err, task.ErrTaskNotFound) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusNotFound)
+			_ = json.NewEncoder(w).Encode(HttpError{Message: "Task not found"})
+			return
+		}
+
+		log.Printf("failed to delete task %s: %v", taskId, err)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = json.NewEncoder(w).Encode(HttpError{Message: "Internal server error"})
+		return
+	}
 
 	w.WriteHeader(http.StatusNoContent)
 }

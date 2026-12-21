@@ -14,6 +14,7 @@ type Commands struct {
 	MarkTaskAsDone command.MarkTaskAsDoneHandler
 	MarkTaskAsTodo command.MarkTaskAsTodoHandler
 	CreateTask command.CreateTaskHandler
+	DeleteTask command.DeleteTaskHandler
 }
 
 type Queries struct {

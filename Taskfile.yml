@@ -38,8 +38,6 @@ tasks:
     desc: test end to end tests
     dotenv: [".env.test"]
     cmds:
-      - task: compose:up:dev
-      - defer: docker compose down
       - task: goose:up
       - |
         go test -v -count=1 {{.CLI_ARGS}} \
