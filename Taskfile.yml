@@ -24,8 +24,9 @@ tasks:
       - cd web && pnpm run gen:openapi
   test:
     desc: test the codes
+    dotenv: [".env.test"]
     cmds:
-      - docker compose up --build --wait db -d # run only db
+      - docker compose -f docker-compose.dev.yaml up --build --wait db -d # run only db
       - defer: docker compose down
       - task: goose:up
       - |
@@ -35,8 +36,9 @@ tasks:
 
   test:e2e:
     desc: test end to end tests
+    dotenv: [".env.test"]
     cmds:
-      - docker compose up --build --wait -d # run only db
+      - task: compose:up:dev
       - defer: docker compose down
       - task: goose:up
       - |
@@ -54,9 +56,10 @@ tasks:
     cmds:
       - goose -dir db/migrations create add_tasks_table sql
   goose:up:
-    desc: add new file
+    desc: run migrations
+    dotenv: [".env.test"]
     cmds:
-      - goose postgres "{{.DATABASE_URL}}" up -dir db/migrations
+      - goose -dir db/migrations postgres "$DATABASE_URL" up
 
   terraform:apply:
     desc: apply terraform with env from .env
@@ -66,7 +69,7 @@ tasks:
   compose:up:dev:
     desc: run docker compose in dev mode
     cmds:
-      - docker compose -f docker-compose.dev.yaml up --build
+      - docker compose -f docker-compose.dev.yaml up --build --wait {{.SERVICE}} -d
   compose:up:prod:
     desc: run docker compose in prod mode
     cmds:
