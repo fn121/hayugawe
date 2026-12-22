@@ -11,10 +11,12 @@ import (
 )
 
 type Task struct {
-	ID     pgtype.UUID
-	Title  string
-	IsDone pgtype.Bool
-	UserID pgtype.UUID
+	ID        pgtype.UUID
+	Title     string
+	IsDone    pgtype.Bool
+	UserID    pgtype.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type User struct {

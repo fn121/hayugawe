@@ -51,7 +51,7 @@ func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, 
 }
 
 const findTaskByID = `-- name: FindTaskByID :one
-SELECT id, title, is_done, user_id 
+SELECT id, title, is_done, user_id, created_at, updated_at 
 FROM tasks 
 WHERE id = $1
 `
@@ -64,12 +64,14 @@ func (q *Queries) FindTaskByID(ctx context.Context, id pgtype.UUID) (Task, error
 		&i.Title,
 		&i.IsDone,
 		&i.UserID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const findTasks = `-- name: FindTasks :many
-SELECT id, title, is_done, user_id 
+SELECT id, title, is_done, user_id, created_at, updated_at 
 FROM tasks
 WHERE user_id = $1
 `
@@ -88,6 +90,8 @@ func (q *Queries) FindTasks(ctx context.Context, userID pgtype.UUID) ([]Task, er
 			&i.Title,
 			&i.IsDone,
 			&i.UserID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

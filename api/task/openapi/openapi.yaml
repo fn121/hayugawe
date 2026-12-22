@@ -187,11 +187,21 @@ components:
           type: boolean
         user_id:
           type: string
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-14T06:45:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-12-14T06:45:00Z"
       required:
         - id
         - title
         - is_done
         - user_id
+        - created_at
+        - updated_at
 
     PostTask:
       type: object

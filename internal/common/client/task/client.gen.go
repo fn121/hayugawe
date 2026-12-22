@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/oapi-codegen/runtime"
 )
@@ -26,10 +27,15 @@ type PostTask struct {
 
 // Task defines model for Task.
 type Task struct {
-	Id     string `json:"id"`
-	IsDone bool   `json:"is_done"`
-	Title  string `json:"title"`
-	UserId string `json:"user_id"`
+	// CreatedAt Example: 2026-12-14T06:45:00Z
+	CreatedAt time.Time `json:"created_at"`
+	Id        string    `json:"id"`
+	IsDone    bool      `json:"is_done"`
+	Title     string    `json:"title"`
+
+	// UpdatedAt Example: 2026-12-14T06:45:00Z
+	UpdatedAt time.Time `json:"updated_at"`
+	UserId    string    `json:"user_id"`
 }
 
 // CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.

@@ -9,6 +9,8 @@ export type Task = {
     title: string;
     is_done: boolean;
     user_id: string;
+    created_at: string;
+    updated_at: string;
 };
 
 export type PostTask = {
