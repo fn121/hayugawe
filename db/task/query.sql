@@ -12,7 +12,8 @@ RETURNING id;
 
 -- name: FindTasks :many
 SELECT * FROM tasks
-WHERE user_id = $1;
+WHERE user_id = $1
+ORDER BY created_at DESC, id DESC;
 
 -- name: FindTaskByID :one
 SELECT * FROM tasks

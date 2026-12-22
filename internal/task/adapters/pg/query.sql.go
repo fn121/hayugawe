@@ -77,6 +77,7 @@ func (q *Queries) FindTaskByID(ctx context.Context, id pgtype.UUID) (Task, error
 const findTasks = `-- name: FindTasks :many
 SELECT id, title, is_done, user_id, created_at, updated_at FROM tasks
 WHERE user_id = $1
+ORDER BY created_at DESC, id DESC
 `
 
 func (q *Queries) FindTasks(ctx context.Context, userID pgtype.UUID) ([]Task, error) {
