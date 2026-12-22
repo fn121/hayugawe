@@ -16,7 +16,7 @@ type TaskModel struct {
 }
 
 func (t TaskModel) TypeDomain() task.Task {
-	return *task.MustNewTask(t.ID, task.UserID(uuid.NewString()), t.Title, t.IsDone)
+	return *task.MustNewTask(t.ID, task.UserID(uuid.NewString()), t.Title)
 }
 
 func (t TaskModel) ReadModel() query.Task {

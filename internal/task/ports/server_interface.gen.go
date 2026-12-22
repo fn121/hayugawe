@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
@@ -31,10 +32,15 @@ type PostTask struct {
 
 // Task defines model for Task.
 type Task struct {
-	Id     string `json:"id"`
-	IsDone bool   `json:"is_done"`
-	Title  string `json:"title"`
-	UserId string `json:"user_id"`
+	// CreatedAt Example: 2026-12-14T06:45:00Z
+	CreatedAt time.Time `json:"created_at"`
+	Id        string    `json:"id"`
+	IsDone    bool      `json:"is_done"`
+	Title     string    `json:"title"`
+
+	// UpdatedAt Example: 2026-12-14T06:45:00Z
+	UpdatedAt time.Time `json:"updated_at"`
+	UserId    string    `json:"user_id"`
 }
 
 // CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.
@@ -326,22 +332,23 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"/fD9kMkvHtE/UzkaV7SjuSvVxLJdtP8EAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

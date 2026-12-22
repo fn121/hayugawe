@@ -33,7 +33,14 @@ func TestRegisterLoginThenCreateDeleteTask(t *testing.T) {
 	var ourTask task.Task
 	for _, ot := range tasks {
 		if ot.Id == taskID {
-			ourTask = *task.MustNewTask(ot.Id, task.UserID(ot.UserId), ot.Title, ot.IsDone)
+			ourTask = *task.MustBuildTask(
+				ot.Id, 
+				task.UserID(ot.UserId), 
+				ot.Title, 
+				ot.IsDone,
+				ot.CreatedAt,
+				ot.UpdatedAt,
+			)
 			break
 		}
 	}

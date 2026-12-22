@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fn121/hayugawe/internal/auth/application/ports"
+	"github.com/fn121/hayugawe/internal/common/clock"
 	jwtlib "github.com/golang-jwt/jwt/v5"
 )
 
@@ -24,7 +25,7 @@ func (g *Generator) GenerateAccessToken(
     expiresAt time.Time,
 ) (string, error) {
 
-    now := time.Now()
+    now := clock.Now()
 
     jwtClaims := jwtlib.MapClaims{
         "sub":   claims.UserID,

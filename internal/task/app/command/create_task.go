@@ -11,7 +11,7 @@ import (
 
 type CreateTask struct {
 	UserID   task.UserID
-	TaskData task.PostTask
+	Title 	 string
 }
 
 type CreateTaskHandler struct {
@@ -28,7 +28,7 @@ func NewCreateTaskHandler(repo task.Repository) CreateTaskHandler {
 
 func (h CreateTaskHandler) Handle(ctx context.Context, cmd CreateTask) (taskID string, err error) {
 	log.Printf("create task command userid: %s", cmd.UserID)
-	newTask, err := task.NewTask(uuid.NewString(), cmd.UserID, cmd.TaskData.Title, false)
+	newTask, err := task.NewTask(uuid.NewString(), cmd.UserID, cmd.Title)
 	if err != nil {
 		return "", fmt.Errorf("fail to create task: %w", err)
 	}

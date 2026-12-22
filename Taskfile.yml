@@ -30,7 +30,7 @@ tasks:
       - defer: docker compose down
       - task: goose:up
       - |
-        go test -v -count=1 {{.CLI_ARGS}} \
+        go test -count=1 {{.CLI_ARGS}} \
           ./internal/task/... \
           ./internal/auth/...
 

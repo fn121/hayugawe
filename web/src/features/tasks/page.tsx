@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getTaskList } from "@/client/task";
+import { getTaskList, Task } from "@/client/task";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,12 +15,7 @@ import { TaskCheckbox } from "./task-checkbox";
 import { createTaskAction } from "./actions";
 import { handleApiResponse } from "@/common/api";
 import { DeleteTaskButton } from "./delete-task-button";
-
-export interface Task {
-  id: string;
-  title: string;
-  is_done: boolean;
-}
+import { CollapsibleTaskSection } from "./collapsible-task-section";
 
 async function TaskList() {
   const { data: tasks, error } = await handleApiResponse(getTaskList());
@@ -41,12 +36,34 @@ async function TaskList() {
     );
   }
 
+  // Pisahkan data berdasarkan status is_done
+  const todoTasks = tasks.filter((task) => !task.is_done);
+  const doneTasks = tasks.filter((task) => task.is_done);
+
   return (
-    <ul className="divide-y divide-border rounded-md border">
-      {tasks.map((task) => (
-        <TaskItem key={task.id} task={task} />
-      ))}
-    </ul>
+    <div className="space-y-6">
+      <CollapsibleTaskSection
+        title="Belum Selesai"
+        tasks={todoTasks}
+        emptyMessage="Semua tugas sudah selesai!"
+        defaultOpen={true}
+      >
+        {todoTasks.map((task) => (
+          <TaskItem key={task.id} task={task} />
+        ))}
+      </CollapsibleTaskSection>
+
+      <CollapsibleTaskSection
+        title="Selesai"
+        tasks={doneTasks}
+        emptyMessage="Belum ada tugas yang diselesaikan."
+        defaultOpen={false} // Default tertutup agar fokus ke Todo
+      >
+        {doneTasks.map((task) => (
+          <TaskItem key={task.id} task={task} />
+        ))}
+      </CollapsibleTaskSection>
+    </div>
   );
 }
 

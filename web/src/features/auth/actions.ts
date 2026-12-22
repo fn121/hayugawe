@@ -98,7 +98,7 @@ export async function loginActionWithState(
 
     // Tangani error dari response API backend
     if (error) {
-      console.error(error);
+      console.error({ error });
       return {
         success: false,
         message: (error as { message?: string }).message || "Failed to login.",
@@ -109,7 +109,7 @@ export async function loginActionWithState(
     // set token to cookie
     await saveAccessToken(data.access_token);
   } catch (error) {
-    console.error(error);
+    console.error({ error });
     // Tangani network error / server down
     return {
       success: false,

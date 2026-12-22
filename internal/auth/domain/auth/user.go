@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/fn121/hayugawe/internal/common/clock"
 )
 
 type UserID string
@@ -60,7 +62,7 @@ func (u *User) Clean() {
 }
 
 func NewUser(id string, email string, passwordHash string) (*User, error) {
-	now := time.Now()
+	now := clock.Now()
 	return BuildUser(id, email, passwordHash, now, now)
 }
 

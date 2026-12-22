@@ -25,24 +25,20 @@ type TaskPostgresRepository struct {
 
 
 func (r *TaskPostgresRepository) AddTask(ctx context.Context, t task.Task) error {
-	taskID, errConvert := stringToPgUUID(t.ID())
-	if errConvert != nil {
-		return errConvert
+
+	tModel, modelErr := toModel(t)
+	if modelErr != nil {
+		return fmt.Errorf("failed to add task to repository: %w", modelErr)
 	}
-	err := r.queries.CreateTask(ctx, 
-		pg.CreateTaskParams{
-			ID: taskID, 
-			Title: t.Title(),
-			IsDone: pgtype.Bool{
-				Bool: t.IsDone(),
-				Valid: true,
-			},
-			UserID: pgtype.UUID{
-				Bytes: uuid.MustParse(string(t.UserID())),
-				Valid: true,
-			},
-		},
-	)
+	
+	err := r.queries.CreateTask(ctx, pg.CreateTaskParams{
+		ID: tModel.ID,
+		Title: tModel.Title,
+		IsDone: tModel.IsDone,
+		UserID: tModel.UserID,
+		CreatedAt: tModel.CreatedAt,
+		UpdatedAt: tModel.UpdatedAt,
+	})
 
 	if err != nil {
 		return fmt.Errorf("failed to add task to repository: %w", err)
@@ -61,15 +57,17 @@ func (r *TaskPostgresRepository) UpdateTask(ctx context.Context, taskID string, 
 		return fmt.Errorf("failed to udpate task: %w", errAccessTask)
 	}
 	
-	tDBID, errConvert := stringToPgUUID(taskID)
-	if errConvert != nil {
-		return errConvert
-	}
-	taskDB, errTaskConvert := taskDomainToTaskDB(tDomain)
+
+	tModel, errTaskConvert := toModel(tDomain)
 	if errTaskConvert!= nil {
 		return fmt.Errorf("fail to convert task domain to task db, %w", errTaskConvert)
 	}
-	_, err := r.queries.UpdateTask(ctx, pg.UpdateTaskParams{ID: tDBID, Title: taskDB.Title, IsDone: taskDB.IsDone})
+	_, err := r.queries.UpdateTask(ctx, pg.UpdateTaskParams{
+		ID: tModel.ID, 
+		Title: tModel.Title, 
+		IsDone: tModel.IsDone,
+		UpdatedAt: tModel.UpdatedAt,
+	})
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return task.ErrTaskNotFound
@@ -86,11 +84,14 @@ func (r *TaskPostgresRepository) FindTaskByID(ctx context.Context, taskID string
 
 	t, err := r.queries.FindTaskByID(ctx, tID)
 
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, task.ErrTaskNotFound
+	if err != nil { 
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, task.ErrTaskNotFound
+		}
+		return nil, fmt.Errorf("failed to find task by id: %w", err) 
 	}
 
-	tDomain, err := taskDBToTaskDomain(t)
+	tDomain, err := toDomain(t)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find task by id: %w", err)
 	}
@@ -241,15 +242,22 @@ func boolToPgBool(b bool) pgtype.Bool {
 	}
 }
 
-func taskDBToTaskDomain(t pg.Task) (*task.Task, error) {
-	ta, err := task.NewTask(t.ID.String(), task.UserID(t.UserID.String()), t.Title, t.IsDone.Bool)
+func toDomain(t pg.Task) (*task.Task, error) {
+	ta, err := task.BuildTask(
+		t.ID.String(), 
+		task.UserID(t.UserID.String()), 
+		t.Title, 
+		t.IsDone.Bool,
+		t.CreatedAt.Time,
+		t.UpdatedAt.Time,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to convert task db to domain: %w", err)
 	}
 	return ta, err
 }
 
-func taskDomainToTaskDB(t task.Task) (pg.Task, error) {
+func toModel(t task.Task) (pg.Task, error) {
 	pgTaskUUID, err := stringToPgUUID(t.ID())
 	if err != nil {
 		return pg.Task{}, fmt.Errorf("invalid uuid, %w", err)
@@ -263,6 +271,14 @@ func taskDomainToTaskDB(t task.Task) (pg.Task, error) {
 			Bytes: uuid.MustParse(string(t.UserID())),
 			Valid: true,
 		},
+		CreatedAt: pgtype.Timestamptz{
+			Time: t.CreatedAt().UTC(),
+			Valid: true,
+		},
+		UpdatedAt: pgtype.Timestamptz{
+			Time: t.UpdatedAt().UTC(),
+			Valid: true,
+		},
 	}, nil
 }
 
@@ -270,7 +286,7 @@ func taskListDBtoTaskListDomain(tlDB []pg.Task) ([]task.Task, error) {
 	var tasks []task.Task
 
 	for _, t := range tlDB {
-		nt, err := taskDBToTaskDomain(t)
+		nt, err := toDomain(t)
 		if err != nil {
 			return []task.Task{}, fmt.Errorf("failed to convert tasklist db to tasklist domain: %w", err)
 		}
