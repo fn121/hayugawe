@@ -1,7 +1,7 @@
 "use client";
 
+import { Task } from "@/client/task";
 import { toggleTaskAction } from "./actions";
-import { Task } from "./page";
 
 export function CheckButton({ task }: { task: Task }) {
   return (
