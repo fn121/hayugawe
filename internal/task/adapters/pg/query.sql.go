@@ -12,14 +12,17 @@ import (
 )
 
 const createTask = `-- name: CreateTask :exec
-INSERT INTO tasks (id, title, is_done, user_id) VALUES ($1, $2, $3, $4)
+INSERT INTO tasks (id, title, is_done, user_id, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type CreateTaskParams struct {
-	ID     pgtype.UUID
-	Title  string
-	IsDone pgtype.Bool
-	UserID pgtype.UUID
+	ID        pgtype.UUID
+	Title     string
+	IsDone    pgtype.Bool
+	UserID    pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) error {
@@ -28,6 +31,8 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) error {
 		arg.Title,
 		arg.IsDone,
 		arg.UserID,
+		arg.CreatedAt,
+		arg.UpdatedAt,
 	)
 	return err
 }
@@ -51,8 +56,7 @@ func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, 
 }
 
 const findTaskByID = `-- name: FindTaskByID :one
-SELECT id, title, is_done, user_id, created_at, updated_at 
-FROM tasks 
+SELECT id, title, is_done, user_id, created_at, updated_at FROM tasks
 WHERE id = $1
 `
 
@@ -71,8 +75,7 @@ func (q *Queries) FindTaskByID(ctx context.Context, id pgtype.UUID) (Task, error
 }
 
 const findTasks = `-- name: FindTasks :many
-SELECT id, title, is_done, user_id, created_at, updated_at 
-FROM tasks
+SELECT id, title, is_done, user_id, created_at, updated_at FROM tasks
 WHERE user_id = $1
 `
 
@@ -105,21 +108,27 @@ func (q *Queries) FindTasks(ctx context.Context, userID pgtype.UUID) ([]Task, er
 
 const updateTask = `-- name: UpdateTask :one
 UPDATE tasks
-SET 
-    title = $2, 
-    is_done = $3
+SET title = $2,
+    is_done = $3,
+    updated_at = $4
 WHERE id = $1
 RETURNING id
 `
 
 type UpdateTaskParams struct {
-	ID     pgtype.UUID
-	Title  string
-	IsDone pgtype.Bool
+	ID        pgtype.UUID
+	Title     string
+	IsDone    pgtype.Bool
+	UpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, updateTask, arg.ID, arg.Title, arg.IsDone)
+	row := q.db.QueryRow(ctx, updateTask,
+		arg.ID,
+		arg.Title,
+		arg.IsDone,
+		arg.UpdatedAt,
+	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err

@@ -3,6 +3,7 @@ package adapters_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/fn121/hayugawe/internal/task/adapters"
 	"github.com/fn121/hayugawe/internal/task/domain/task"
@@ -44,6 +45,12 @@ func TestRepository(t *testing.T) {
 				t.Parallel()
 				testTaskRepository_UpdateTask_not_exist_return_error(t, r.Repo)
 			})
+
+			t.Run("testTaskRepository_UpdateTask_updates_updatedAt", func(t *testing.T) {
+				t.Parallel()
+				testTaskRepository_UpdateTask_updates_updatedAt(t, r.Repo)
+			})
+
 
 			t.Run("testTaskRepository_FindTaskByID_return_error_if_accessed_by_other_user", func(t *testing.T) {
 				t.Parallel()
@@ -106,13 +113,11 @@ func testTaskRepository_UpdateTask(t *testing.T, r task.Repository) {
 
 func testTaskRepository_UpdateTask_invalid_task(t *testing.T, r task.Repository) {
 	t.Helper()
-	userID := uuid.NewString()
-	nt := newTask(userID)
+	invalidTask := task.Task{}
 	ctx := context.Background()
 
 	// update
-	nt.ChangeTitle("")
-	errUpdate := r.UpdateTask(ctx, nt.ID(), *nt, nt.UserID())
+	errUpdate := r.UpdateTask(ctx, invalidTask.ID(), invalidTask, invalidTask.UserID())
 	require.Error(t, errUpdate)
 	assert.ErrorIs(t, errUpdate, task.ErrTaskInvalid )
 }
@@ -146,6 +151,44 @@ func testTaskRepository_UpdateTask_not_exist_return_error(t *testing.T, r task.R
 	errUpdate := r.UpdateTask(ctx, newTask.ID(), *newTask, newTask.UserID())
 	assert.ErrorIs(t, errUpdate, task.ErrTaskNotFound)
 }
+
+func testTaskRepository_UpdateTask_updates_updatedAt(t *testing.T, r task.Repository) {
+	t.Helper()
+	ctx := context.Background()
+
+	userID := task.UserID(uuid.NewString())
+	past := time.Now().Add(-1 * time.Hour).UTC().Truncate(time.Microsecond)
+
+	// 1. Buat task dengan timestamp di masa lalu & simpan ke repo
+	existingTask := task.MustBuildTask(
+		uuid.NewString(),
+		userID,
+		"Initial title",
+		false,
+		past,
+		past,
+	)
+	errAdd := r.AddTask(ctx, *existingTask)
+	require.NoError(t, errAdd)
+
+	// 2. Lakukan perubahan pada domain (otomatis memperbarui UpdatedAt ke time.Now())
+	errChange := existingTask.ChangeTitle("Updated title")
+	require.NoError(t, errChange)
+
+	// 3. Simpan perubahan ke repository
+	errUpdate := r.UpdateTask(ctx, existingTask.ID(), *existingTask, userID)
+	require.NoError(t, errUpdate)
+
+	// 4. Ambil kembali dari repository dan verifikasi timestamp
+	fromRepo, errFind := r.FindTaskByID(ctx, existingTask.ID(), userID)
+	require.NoError(t, errFind)
+
+	assert.Equal(t, "Updated title", fromRepo.Title())
+	assert.True(t, past.Equal(fromRepo.CreatedAt()), "CreatedAt tidak boleh berubah")
+	assert.True(t, fromRepo.UpdatedAt().After(past), "UpdatedAt harus lebih baru dari waktu awal")
+	assert.WithinDuration(t, existingTask.UpdatedAt(), fromRepo.UpdatedAt(), time.Microsecond)
+}
+
 
 func newTask(userID string) *task.Task {
 	return task.MustNewTask(uuid.NewString(), task.UserID(userID), "Do home work")
@@ -240,25 +283,36 @@ func testTaskRepository_DeleteTask_cannot_deleted_by_other_user(t *testing.T, r 
 }
 
 // helper
-func assertTaskInRepository(t *testing.T, repo task.Repository, task *task.Task, userID task.UserID) {
-	require.NotNil(t, task)
+// helper
+func assertTaskInRepository(t *testing.T, repo task.Repository, expected *task.Task, userID task.UserID) {
+	t.Helper()
+	require.NotNil(t, expected)
 
 	ctx := context.Background()
-	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID(), userID)
+	actual, err := repo.FindTaskByID(ctx, expected.ID(), userID)
 	require.NoError(t, err)
 
-	assert.Equal(t, task, taskFromRepo)
+	assert.Equal(t, expected.ID(), actual.ID())
+	assert.Equal(t, expected.UserID(), actual.UserID())
+	assert.Equal(t, expected.Title(), actual.Title())
+	assert.Equal(t, expected.IsDone(), actual.IsDone())
+	assert.WithinDuration(t, expected.CreatedAt(), actual.CreatedAt(), time.Microsecond)
+	assert.WithinDuration(t, expected.UpdatedAt(), actual.UpdatedAt(), time.Microsecond)
 }
 
 // helper
-func assertTaskNotInRepository(t *testing.T, repo task.Repository, task *task.Task) {
-	require.NotNil(t, task)
+func assertTaskNotInRepository(t *testing.T, repo task.Repository, expected *task.Task) {
+	require.NotNil(t, expected)
 
 	ctx := context.Background()
-	taskFromRepo, err := repo.FindTaskByID(ctx, task.ID(), task.UserID())
+	actual, err := repo.FindTaskByID(ctx, expected.ID(), expected.UserID())
 	require.NoError(t, err)
 
-	assert.NotEqual(t, task, taskFromRepo)
+	// jika salah satunya ada yang gak match, maka true
+	if expected.ID() != actual.ID() {assert.NotEqual(t, expected.ID(), actual.ID())}
+	if expected.UserID() != actual.UserID() {assert.NotEqual(t, expected.UserID(), actual.UserID())}
+	if expected.Title() != actual.Title() {assert.NotEqual(t, expected.Title(), actual.Title())}
+	if expected.IsDone() != actual.IsDone() {assert.NotEqual(t, expected.IsDone(), actual.IsDone())}
 }
 
 type Repository struct {
