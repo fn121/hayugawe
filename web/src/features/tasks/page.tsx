@@ -15,7 +15,6 @@ import { TaskCheckbox } from "./task-checkbox";
 import { createTaskAction } from "./actions";
 import { handleApiResponse } from "@/common/api";
 import { DeleteTaskButton } from "./delete-task-button";
-import { Badge } from "@/components/ui/badge"; // opsional, jika sudah install badge shadcn
 import { CollapsibleTaskSection } from "./collapsible-task-section";
 
 async function TaskList() {
