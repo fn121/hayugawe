@@ -242,7 +242,7 @@ func boolToPgBool(b bool) pgtype.Bool {
 }
 
 func taskDBToTaskDomain(t pg.Task) (*task.Task, error) {
-	ta, err := task.NewTask(t.ID.String(), task.UserID(t.UserID.String()), t.Title, t.IsDone.Bool)
+	ta, err := task.NewTask(t.ID.String(), task.UserID(t.UserID.String()), t.Title)
 	if err != nil {
 		return nil, fmt.Errorf("failed to convert task db to domain: %w", err)
 	}

@@ -27,22 +27,39 @@ func (t Task) UpdatedAt() time.Time { return t.updatedAt }
 
 // Behavior / Mutators
 func (t *Task) MarkDone() {
+	if t.isDone {
+		return
+	}
 	t.isDone = true
-	t.updatedAt = time.Now()
+	t.touch()
 }
 
 func (t *Task) MarkTodo() {
+	if !t.isDone {
+		return
+	}
 	t.isDone = false
-	t.updatedAt = time.Now()
+	t.touch()
 }
 
 func (t *Task) ToggleStatus() {
 	t.isDone = !t.isDone
-	t.updatedAt = time.Now()
+	t.touch()
 }
 
-func (t *Task) ChangeTitle(title string) {
+func (t *Task) ChangeTitle(title string) error {
+	if title == "" {
+		return fmt.Errorf("%w: empty Title", ErrTaskInvalid)
+	}
+	if t.title == title {
+		return nil
+	}
 	t.title = title
+	t.touch()
+	return nil
+}
+
+func (t *Task) touch() {
 	t.updatedAt = time.Now()
 }
 
@@ -57,49 +74,60 @@ func (t *Task) Validate() error {
 	if t.title == "" {
 		err = errors.New("empty Title")
 	}
+	if t.createdAt.IsZero() {
+		err = errors.New("zero CreatedAt")
+	}
+	if t.updatedAt.IsZero() {
+		err = errors.New("zero UpdatedAt")
+	}
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrTaskInvalid, err)
 	}
 	return nil
 }
 
-type TaskService struct {
-	list []Task
-}
-
-type PostTask struct {
-	Title string `json:"title"`
-}
-
-func NewTask(id string, userID UserID, title string, isDone bool) (*Task, error) {
+// NewTask creates a brand new Task with default state (isDone = false, timestamps = now)
+func NewTask(id string, userID UserID, title string) (*Task, error) {
 	now := time.Now()
-	task := Task{
-		id:        id,
-		userID:    userID,
-		title:     title,
-		isDone:    isDone,
-		createdAt: now,
-		updatedAt: now,
-	}
-
-	if err := task.Validate(); err != nil {
-		return nil, err
-	}
-
-	return &task, nil
+	return BuildTask(id, userID, title, false, now, now)
 }
 
-func MustNewTask(id string, userID UserID, title string, isDone bool) *Task {
-	newTask, err := NewTask(id, userID, title, isDone)
+func MustNewTask(id string, userID UserID, title string) *Task {
+	newTask, err := NewTask(id, userID, title)
 	if err != nil {
 		panic(err)
 	}
 	return newTask
 }
 
+// BuildTask reconstructs an existing Task (e.g., from database rows)
+func BuildTask(id string, userID UserID, title string, isDone bool, createdAt, updatedAt time.Time) (*Task, error) {
+	t := Task{
+		id:        id,
+		userID:    userID,
+		title:     title,
+		isDone:    isDone,
+		createdAt: createdAt,
+		updatedAt: updatedAt,
+	}
+
+	if err := t.Validate(); err != nil {
+		return nil, err
+	}
+
+	return &t, nil
+}
+
+func MustBuildTask(id string, userID UserID, title string, isDone bool, createdAt, updatedAt time.Time) *Task {
+	t, err := BuildTask(id, userID, title, isDone, createdAt, updatedAt)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
 func CanUserSeeTask(user UserID, task Task) error {
-	taskOwner := task.userID
-	if user != taskOwner {
+	if user != task.userID {
 		return ErrForbiddenToSeeTask
 	}
 	return nil

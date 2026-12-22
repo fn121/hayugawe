@@ -14,93 +14,158 @@ func TestNewTask(t *testing.T) {
 	id := uuid.NewString()
 	userID := task.UserID(uuid.NewString())
 	title := "Add feature: task project"
-	isDone := false
 
 	before := time.Now()
-	gotTask, err := task.NewTask(id, userID, title, isDone)
+	gotTask, err := task.NewTask(id, userID, title)
 	after := time.Now()
 
 	require.NoError(t, err)
 	assert.Equal(t, id, gotTask.ID())
 	assert.Equal(t, userID, gotTask.UserID())
 	assert.Equal(t, title, gotTask.Title())
-	assert.Equal(t, isDone, gotTask.IsDone())
-
-	assert.False(t, gotTask.CreatedAt().IsZero())
-	assert.False(t, gotTask.UpdatedAt().IsZero())
+	assert.False(t, gotTask.IsDone())
 	assert.Equal(t, gotTask.CreatedAt(), gotTask.UpdatedAt())
 	assert.WithinRange(t, gotTask.CreatedAt(), before, after)
 }
 
 func TestNewTask_invalid(t *testing.T) {
 	t.Run("empty ID", func(t *testing.T) {
-		_, err := task.NewTask("", task.UserID(uuid.NewString()), "Valid title", false)
-		require.Error(t, err)
+		_, err := task.NewTask("", task.UserID(uuid.NewString()), "Valid title")
+		require.ErrorIs(t, err, task.ErrTaskInvalid)
 	})
 
 	t.Run("empty UserID", func(t *testing.T) {
-		_, err := task.NewTask(uuid.NewString(), "", "Valid title", false)
-		require.Error(t, err)
+		_, err := task.NewTask(uuid.NewString(), "", "Valid title")
+		require.ErrorIs(t, err, task.ErrTaskInvalid)
 	})
 
 	t.Run("empty Title", func(t *testing.T) {
-		_, err := task.NewTask(uuid.NewString(), task.UserID(uuid.NewString()), "", false)
-		require.Error(t, err)
+		_, err := task.NewTask(uuid.NewString(), task.UserID(uuid.NewString()), "")
+		require.ErrorIs(t, err, task.ErrTaskInvalid)
+	})
+}
+
+func TestBuildTask(t *testing.T) {
+	id := uuid.NewString()
+	userID := task.UserID(uuid.NewString())
+	title := "Existing task"
+	createdAt := time.Now().Add(-2 * time.Hour)
+	updatedAt := time.Now().Add(-1 * time.Hour)
+
+	gotTask, err := task.BuildTask(id, userID, title, true, createdAt, updatedAt)
+
+	require.NoError(t, err)
+	assert.Equal(t, id, gotTask.ID())
+	assert.Equal(t, userID, gotTask.UserID())
+	assert.Equal(t, title, gotTask.Title())
+	assert.True(t, gotTask.IsDone())
+	assert.Equal(t, createdAt, gotTask.CreatedAt())
+	assert.Equal(t, updatedAt, gotTask.UpdatedAt())
+}
+
+func TestBuildTask_invalidTimestamps(t *testing.T) {
+	now := time.Now()
+
+	t.Run("zero CreatedAt", func(t *testing.T) {
+		_, err := task.BuildTask(uuid.NewString(), task.UserID(uuid.NewString()), "Title", false, time.Time{}, now)
+		require.ErrorIs(t, err, task.ErrTaskInvalid)
+	})
+
+	t.Run("zero UpdatedAt", func(t *testing.T) {
+		_, err := task.BuildTask(uuid.NewString(), task.UserID(uuid.NewString()), "Title", false, now, time.Time{})
+		require.ErrorIs(t, err, task.ErrTaskInvalid)
 	})
 }
 
 func TestTask_MarkDone(t *testing.T) {
-	gotTask := newExampleTaskTodo()
-	initialUpdatedAt := gotTask.UpdatedAt()
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(false, past)
 
-	time.Sleep(time.Millisecond)
 	gotTask.MarkDone()
 
 	assert.True(t, gotTask.IsDone())
-	assert.True(t, gotTask.UpdatedAt().After(initialUpdatedAt))
-	assert.Equal(t, gotTask.CreatedAt(), initialUpdatedAt)
+	assert.Equal(t, past, gotTask.CreatedAt())
+	assert.True(t, gotTask.UpdatedAt().After(past))
+}
+
+func TestTask_MarkDone_idempotent(t *testing.T) {
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(true, past)
+
+	gotTask.MarkDone()
+
+	assert.True(t, gotTask.IsDone())
+	assert.Equal(t, past, gotTask.UpdatedAt())
 }
 
 func TestTask_MarkTodo(t *testing.T) {
-	gotTask := newExampleTaskDone()
-	initialUpdatedAt := gotTask.UpdatedAt()
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(true, past)
 
-	time.Sleep(time.Millisecond)
 	gotTask.MarkTodo()
 
 	assert.False(t, gotTask.IsDone())
-	assert.True(t, gotTask.UpdatedAt().After(initialUpdatedAt))
-	assert.Equal(t, gotTask.CreatedAt(), initialUpdatedAt)
+	assert.Equal(t, past, gotTask.CreatedAt())
+	assert.True(t, gotTask.UpdatedAt().After(past))
+}
+
+func TestTask_MarkTodo_idempotent(t *testing.T) {
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(false, past)
+
+	gotTask.MarkTodo()
+
+	assert.False(t, gotTask.IsDone())
+	assert.Equal(t, past, gotTask.UpdatedAt())
 }
 
 func TestTask_ToggleStatus(t *testing.T) {
-	gotTask := newExampleTaskTodo()
-	initialUpdatedAt := gotTask.UpdatedAt()
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(false, past)
 
-	time.Sleep(time.Millisecond)
 	gotTask.ToggleStatus()
 
 	assert.True(t, gotTask.IsDone())
-	assert.True(t, gotTask.UpdatedAt().After(initialUpdatedAt))
+	assert.Equal(t, past, gotTask.CreatedAt())
+	assert.True(t, gotTask.UpdatedAt().After(past))
 }
 
 func TestTask_ChangeTitle(t *testing.T) {
-	gotTask := newExampleTaskTodo()
-	initialUpdatedAt := gotTask.UpdatedAt()
-	newTitle := "Updated task title"
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(false, past)
 
-	time.Sleep(time.Millisecond)
-	gotTask.ChangeTitle(newTitle)
+	err := gotTask.ChangeTitle("Updated title")
 
-	assert.Equal(t, newTitle, gotTask.Title())
-	assert.True(t, gotTask.UpdatedAt().After(initialUpdatedAt))
-	assert.Equal(t, gotTask.CreatedAt(), initialUpdatedAt)
+	require.NoError(t, err)
+	assert.Equal(t, "Updated title", gotTask.Title())
+	assert.Equal(t, past, gotTask.CreatedAt())
+	assert.True(t, gotTask.UpdatedAt().After(past))
 }
 
-func newExampleTaskTodo() *task.Task {
-	return task.MustNewTask(uuid.NewString(), task.UserID(uuid.NewString()), "basic example task", false)
+func TestTask_ChangeTitle_invalidAndIdempotent(t *testing.T) {
+	past := time.Now().Add(-1 * time.Hour)
+	gotTask := newPastTask(false, past)
+
+	t.Run("empty title returns error and does not touch updatedAt", func(t *testing.T) {
+		err := gotTask.ChangeTitle("")
+		require.ErrorIs(t, err, task.ErrTaskInvalid)
+		assert.Equal(t, past, gotTask.UpdatedAt())
+	})
+
+	t.Run("same title does not touch updatedAt", func(t *testing.T) {
+		err := gotTask.ChangeTitle(gotTask.Title())
+		require.NoError(t, err)
+		assert.Equal(t, past, gotTask.UpdatedAt())
+	})
 }
 
-func newExampleTaskDone() *task.Task {
-	return task.MustNewTask(uuid.NewString(), task.UserID(uuid.NewString()), "basic example task", true)
+func newPastTask(isDone bool, timestamp time.Time) *task.Task {
+	return task.MustBuildTask(
+		uuid.NewString(),
+		task.UserID(uuid.NewString()),
+		"basic example task",
+		isDone,
+		timestamp,
+		timestamp,
+	)
 }

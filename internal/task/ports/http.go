@@ -67,9 +67,8 @@ func (h HttpServer) CreateTask(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(HttpError{Message: "User not in context"})
 		return
 	}
-	
-	var taskData task.PostTask
-		
+
+	var taskData CreateTaskJSONRequestBody
 	if readBodyErr := json.NewDecoder(r.Body).Decode(&taskData); readBodyErr != nil {
 		log.Print(readBodyErr)
 
@@ -79,10 +78,11 @@ func (h HttpServer) CreateTask(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(HttpError{Message: "Bad request"})
 		return
 	}
+	defer r.Body.Close()
 
 	taskID, err := h.app.Commands.CreateTask.Handle(r.Context(), command.CreateTask{
 		UserID: task.UserID(user.ID),
-		TaskData: taskData,
+		Title: taskData.Title,
 	})
 	if err != nil {
 		log.Print(err)

@@ -148,7 +148,7 @@ func testTaskRepository_UpdateTask_not_exist_return_error(t *testing.T, r task.R
 }
 
 func newTask(userID string) *task.Task {
-	return task.MustNewTask(uuid.NewString(), task.UserID(userID), "Do home work", false)
+	return task.MustNewTask(uuid.NewString(), task.UserID(userID), "Do home work")
 }
 
 
