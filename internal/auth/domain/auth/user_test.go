@@ -2,9 +2,9 @@ package auth_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/fn121/hayugawe/internal/auth/domain/auth"
+	"github.com/fn121/hayugawe/internal/common/clock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,9 +86,9 @@ func TestNewUser(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			before := time.Now().UTC()
+			before := clock.Now().UTC()
 			user, err := auth.NewUser(tt.id, tt.email, tt.passwordHash)
-			after := time.Now().UTC()
+			after := clock.Now().UTC()
 
 			if tt.expectedErr != nil {
 				require.Error(t, err)

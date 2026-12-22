@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fn121/hayugawe/internal/common/clock"
 	"github.com/fn121/hayugawe/internal/task/domain/task"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -15,9 +16,9 @@ func TestNewTask(t *testing.T) {
 	userID := task.UserID(uuid.NewString())
 	title := "Add feature: task project"
 
-	before := time.Now()
+	before := clock.Now()
 	gotTask, err := task.NewTask(id, userID, title)
-	after := time.Now()
+	after := clock.Now()
 
 	require.NoError(t, err)
 	assert.Equal(t, id, gotTask.ID())
@@ -49,8 +50,8 @@ func TestBuildTask(t *testing.T) {
 	id := uuid.NewString()
 	userID := task.UserID(uuid.NewString())
 	title := "Existing task"
-	createdAt := time.Now().Add(-2 * time.Hour)
-	updatedAt := time.Now().Add(-1 * time.Hour)
+	createdAt := clock.Now().Add(-2 * time.Hour)
+	updatedAt := clock.Now().Add(-1 * time.Hour)
 
 	gotTask, err := task.BuildTask(id, userID, title, true, createdAt, updatedAt)
 
@@ -64,7 +65,7 @@ func TestBuildTask(t *testing.T) {
 }
 
 func TestBuildTask_invalidTimestamps(t *testing.T) {
-	now := time.Now()
+	now := clock.Now()
 
 	t.Run("zero CreatedAt", func(t *testing.T) {
 		_, err := task.BuildTask(uuid.NewString(), task.UserID(uuid.NewString()), "Title", false, time.Time{}, now)
@@ -78,7 +79,7 @@ func TestBuildTask_invalidTimestamps(t *testing.T) {
 }
 
 func TestTask_MarkDone(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(false, past)
 
 	gotTask.MarkDone()
@@ -89,7 +90,7 @@ func TestTask_MarkDone(t *testing.T) {
 }
 
 func TestTask_MarkDone_idempotent(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(true, past)
 
 	gotTask.MarkDone()
@@ -99,7 +100,7 @@ func TestTask_MarkDone_idempotent(t *testing.T) {
 }
 
 func TestTask_MarkTodo(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(true, past)
 
 	gotTask.MarkTodo()
@@ -110,7 +111,7 @@ func TestTask_MarkTodo(t *testing.T) {
 }
 
 func TestTask_MarkTodo_idempotent(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(false, past)
 
 	gotTask.MarkTodo()
@@ -120,7 +121,7 @@ func TestTask_MarkTodo_idempotent(t *testing.T) {
 }
 
 func TestTask_ToggleStatus(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(false, past)
 
 	gotTask.ToggleStatus()
@@ -131,7 +132,7 @@ func TestTask_ToggleStatus(t *testing.T) {
 }
 
 func TestTask_ChangeTitle(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(false, past)
 
 	err := gotTask.ChangeTitle("Updated title")
@@ -143,7 +144,7 @@ func TestTask_ChangeTitle(t *testing.T) {
 }
 
 func TestTask_ChangeTitle_invalidAndIdempotent(t *testing.T) {
-	past := time.Now().Add(-1 * time.Hour)
+	past := clock.Now().Add(-1 * time.Hour)
 	gotTask := newPastTask(false, past)
 
 	t.Run("empty title returns error and does not touch updatedAt", func(t *testing.T) {

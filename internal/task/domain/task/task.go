@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/fn121/hayugawe/internal/common/clock"
 )
 
 type UserID string
@@ -60,7 +62,7 @@ func (t *Task) ChangeTitle(title string) error {
 }
 
 func (t *Task) touch() {
-	t.updatedAt = time.Now()
+	t.updatedAt = clock.Now()
 }
 
 func (t *Task) Validate() error {
@@ -88,7 +90,7 @@ func (t *Task) Validate() error {
 
 // NewTask creates a brand new Task with default state (isDone = false, timestamps = now)
 func NewTask(id string, userID UserID, title string) (*Task, error) {
-	now := time.Now()
+	now := clock.Now()
 	return BuildTask(id, userID, title, false, now, now)
 }
 
