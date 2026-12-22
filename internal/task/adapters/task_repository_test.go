@@ -7,6 +7,8 @@ import (
 
 	"github.com/fn121/hayugawe/internal/task/adapters"
 	"github.com/fn121/hayugawe/internal/task/domain/task"
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -292,12 +294,14 @@ func assertTaskInRepository(t *testing.T, repo task.Repository, expected *task.T
 	actual, err := repo.FindTaskByID(ctx, expected.ID(), userID)
 	require.NoError(t, err)
 
-	assert.Equal(t, expected.ID(), actual.ID())
-	assert.Equal(t, expected.UserID(), actual.UserID())
-	assert.Equal(t, expected.Title(), actual.Title())
-	assert.Equal(t, expected.IsDone(), actual.IsDone())
-	assert.WithinDuration(t, expected.CreatedAt(), actual.CreatedAt(), time.Microsecond)
-	assert.WithinDuration(t, expected.UpdatedAt(), actual.UpdatedAt(), time.Microsecond)
+	opts := cmp.Options{
+		cmp.AllowUnexported(task.Task{}),
+		cmpopts.EquateApproxTime(time.Microsecond),
+	}
+
+	if diff := cmp.Diff(expected, actual, opts...); diff != "" {
+		t.Errorf("task mismatch (-want +got):\n%s", diff)
+	}
 }
 
 // helper
@@ -308,11 +312,14 @@ func assertTaskNotInRepository(t *testing.T, repo task.Repository, expected *tas
 	actual, err := repo.FindTaskByID(ctx, expected.ID(), expected.UserID())
 	require.NoError(t, err)
 
-	// jika salah satunya ada yang gak match, maka true
-	if expected.ID() != actual.ID() {assert.NotEqual(t, expected.ID(), actual.ID())}
-	if expected.UserID() != actual.UserID() {assert.NotEqual(t, expected.UserID(), actual.UserID())}
-	if expected.Title() != actual.Title() {assert.NotEqual(t, expected.Title(), actual.Title())}
-	if expected.IsDone() != actual.IsDone() {assert.NotEqual(t, expected.IsDone(), actual.IsDone())}
+	opts := cmp.Options{
+		cmp.AllowUnexported(task.Task{}),
+		cmpopts.EquateApproxTime(time.Microsecond),
+	}
+
+	if diff := cmp.Diff(expected, actual, opts...); diff == "" {
+		t.Errorf("task mismatch (-want +got):\n%s", diff)
+	}
 }
 
 type Repository struct {
