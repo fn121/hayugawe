@@ -272,11 +272,11 @@ func toModel(t task.Task) (pg.Task, error) {
 			Valid: true,
 		},
 		CreatedAt: pgtype.Timestamptz{
-			Time: t.CreatedAt(),
+			Time: t.CreatedAt().UTC(),
 			Valid: true,
 		},
 		UpdatedAt: pgtype.Timestamptz{
-			Time: t.UpdatedAt(),
+			Time: t.UpdatedAt().UTC(),
 			Valid: true,
 		},
 	}, nil

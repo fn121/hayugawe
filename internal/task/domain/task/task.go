@@ -107,8 +107,8 @@ func BuildTask(id string, userID UserID, title string, isDone bool, createdAt, u
 		userID:    userID,
 		title:     title,
 		isDone:    isDone,
-		createdAt: createdAt,
-		updatedAt: updatedAt,
+		createdAt: createdAt.UTC(),
+		updatedAt: updatedAt.UTC(),
 	}
 
 	if err := t.Validate(); err != nil {
